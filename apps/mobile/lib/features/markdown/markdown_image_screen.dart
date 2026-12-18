@@ -500,6 +500,10 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
   }
 
   Future<void> _shareImages() {
+    final renderBox = context.findRenderObject();
+    final origin = renderBox is RenderBox && renderBox.hasSize
+        ? renderBox.localToGlobal(Offset.zero) & renderBox.size
+        : null;
     return _runExport((images) async {
       final tempDir = await getTemporaryDirectory();
       final folder = Directory(
@@ -521,6 +525,7 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
           files: files,
           subject: _markdownTitle(),
           text: '由鱼梦工具生成的 Markdown 高清图片',
+          sharePositionOrigin: origin,
         ),
       );
     });

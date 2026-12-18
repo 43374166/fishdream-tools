@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -26,6 +27,11 @@ class MarkdownCanvas extends StatelessWidget {
     final theme = settings.theme;
     final contentWidth = settings.width - settings.padding * 2;
     final styleSheet = _markdownStyle(theme, settings.fontSize);
+    final maxCodeRunes = math.max(
+      18,
+      (contentWidth / (settings.fontSize * 0.87 * 0.62)).floor(),
+    );
+    final displayMarkdown = _wrapLongCodeLines(markdown, maxCodeRunes);
     return SizedBox(
       width: settings.width.toDouble(),
       child: ClipRRect(
@@ -65,7 +71,7 @@ class MarkdownCanvas extends StatelessWidget {
                   )
                 else
                   MarkdownBody(
-                    data: markdown,
+                    data: displayMarkdown,
                     selectable: false,
                     softLineBreak: true,
                     styleSheet: styleSheet,
@@ -296,6 +302,48 @@ class MarkdownCanvas extends StatelessWidget {
     } catch (_) {
       return placeholder;
     }
+  }
+
+  String _wrapLongCodeLines(String markdown, int maxRunes) {
+    final lines = markdown.split('\n');
+    final result = <String>[];
+    final fencePattern = RegExp(r'^ {0,3}(`{3,}|~{3,})');
+    String? fenceChar;
+    var fenceLength = 0;
+    for (final line in lines) {
+      final match = fencePattern.firstMatch(line);
+      if (match != null) {
+        final marker = match.group(1)!;
+        if (fenceChar == null) {
+          fenceChar = marker[0];
+          fenceLength = marker.length;
+          result.add(line);
+          continue;
+        }
+        if (marker[0] == fenceChar &&
+            marker.length >= fenceLength &&
+            line.trim().replaceAll(marker, '').isEmpty) {
+          fenceChar = null;
+          fenceLength = 0;
+          result.add(line);
+          continue;
+        }
+      }
+      if (fenceChar == null) {
+        result.add(line);
+        continue;
+      }
+      final runes = line.runes.toList();
+      if (runes.length <= maxRunes) {
+        result.add(line);
+        continue;
+      }
+      for (var start = 0; start < runes.length; start += maxRunes) {
+        final end = math.min(runes.length, start + maxRunes);
+        result.add(String.fromCharCodes(runes.sublist(start, end)));
+      }
+    }
+    return result.join('\n');
   }
 }
 

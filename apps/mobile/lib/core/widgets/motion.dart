@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -316,15 +317,20 @@ class AppBottomSheet {
       useSafeArea: true,
       barrierColor: Colors.black.withValues(alpha: 0.48),
       builder: (sheetContext) {
-        final height = MediaQuery.sizeOf(sheetContext).height;
+        final media = MediaQuery.of(sheetContext);
+        final height = media.size.height;
+        final availableHeight = math.max(
+          220.0,
+          height - media.viewInsets.bottom - media.padding.top - 8,
+        );
+        final maxHeight = math.min(
+          height * (isScrollControlled ? 0.92 : 0.76),
+          availableHeight,
+        );
         return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-          ),
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: height * (isScrollControlled ? 0.92 : 0.76),
-            ),
+            constraints: BoxConstraints(maxHeight: maxHeight),
             child: builder(sheetContext),
           ),
         );

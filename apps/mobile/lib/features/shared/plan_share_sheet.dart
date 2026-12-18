@@ -88,8 +88,16 @@ class _PlanShareSheetState extends State<PlanShareSheet> {
   }
 
   Future<void> _share(String value) async {
+    final renderBox = context.findRenderObject();
+    final origin = renderBox is RenderBox && renderBox.hasSize
+        ? renderBox.localToGlobal(Offset.zero) & renderBox.size
+        : null;
     await SharePlus.instance.share(
-      ShareParams(text: '${widget.title}\n$value', subject: widget.title),
+      ShareParams(
+        text: '${widget.title}\n$value',
+        subject: widget.title,
+        sharePositionOrigin: origin,
+      ),
     );
   }
 
