@@ -22,9 +22,10 @@ import 'data/markdown_image_paginator.dart';
 import 'widgets/image_library_sheet.dart';
 import 'widgets/markdown_ai_sheet.dart';
 import 'widgets/markdown_canvas.dart';
+import 'widgets/markdown_immersive_preview.dart';
 import 'widgets/markdown_settings_sheet.dart';
 
-enum _MarkdownViewMode { edit, split, preview }
+enum _MarkdownViewMode { edit, preview }
 
 class MarkdownImageScreen extends StatefulWidget {
   const MarkdownImageScreen({super.key});
@@ -39,7 +40,7 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
   final TextEditingController _markdownController = TextEditingController();
   final FocusNode _editorFocus = FocusNode();
   MarkdownImageSettings _settings = const MarkdownImageSettings();
-  _MarkdownViewMode _viewMode = _MarkdownViewMode.split;
+  _MarkdownViewMode _viewMode = _MarkdownViewMode.preview;
   List<String> _pages = const [];
   List<GlobalKey> _pageKeys = const [];
   Timer? _paginateTimer;
@@ -334,6 +335,19 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
     _showMessage('AI 结果已应用到编辑器');
   }
 
+  void _openImmersivePreview(int initialIndex) {
+    if (_pages.isEmpty) return;
+    _editorFocus.unfocus();
+    pushPremium(
+      context,
+      MarkdownImmersivePreview(
+        pages: List<String>.from(_pages),
+        settings: _settings,
+        initialIndex: initialIndex,
+      ),
+    );
+  }
+
   Future<void> _copyMarkdown() async {
     await Clipboard.setData(ClipboardData(text: _markdownController.text));
     _showMessage('Markdown 已复制');
@@ -625,24 +639,36 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'AI 辅助',
-                          onPressed: _exporting ? null : _openAi,
-                          icon: const Icon(Icons.auto_awesome_rounded),
+                        _HeaderExportButton(
+                          icon: Icons.save_alt_rounded,
+                          label: '保存',
+                          onTap: _exporting ? null : _saveToGallery,
                         ),
-                        IconButton(
-                          tooltip: '主题与排版',
-                          onPressed: _exporting ? null : _openSettings,
-                          icon: const Icon(Icons.tune_rounded),
+                        const SizedBox(width: 6),
+                        _HeaderExportButton(
+                          icon: Icons.ios_share_rounded,
+                          label: '分享',
+                          primary: true,
+                          onTap: _exporting ? null : _shareImages,
                         ),
+                        const SizedBox(width: 2),
                         PopupMenuButton<String>(
                           enabled: !_exporting,
+                          tooltip: '更多操作',
+                          padding: EdgeInsets.zero,
                           onSelected: (value) {
+                            if (value == 'appearance') _openSettings();
+                            if (value == 'ai') _openAi();
                             if (value == 'copy') _copyMarkdown();
                             if (value == 'import') _importFile();
                             if (value == 'clear') _clearContent();
                           },
                           itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'appearance',
+                              child: Text('主题与外观'),
+                            ),
+                            PopupMenuItem(value: 'ai', child: Text('AI 助手')),
                             PopupMenuItem(
                               value: 'copy',
                               child: Text('复制 Markdown'),
@@ -673,19 +699,7 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
                         : switch (_viewMode) {
                             _MarkdownViewMode.edit => _buildEditorPane(),
                             _MarkdownViewMode.preview => _buildPreviewPane(),
-                            _MarkdownViewMode.split => Column(
-                              children: [
-                                Expanded(flex: 2, child: _buildEditorPane()),
-                                const SizedBox(height: 6),
-                                Expanded(flex: 3, child: _buildPreviewPane()),
-                              ],
-                            ),
                           },
-                  ),
-                  _BottomExportBar(
-                    exporting: _exporting,
-                    onSave: _saveToGallery,
-                    onShare: _shareImages,
                   ),
                 ],
               ),
@@ -739,6 +753,11 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
                   icon: Icons.auto_awesome_rounded,
                   label: 'AI 助手',
                   onTap: _openAi,
+                ),
+                _ToolButton(
+                  icon: Icons.tune_rounded,
+                  label: '外观',
+                  onTap: _openSettings,
                 ),
                 _ToolButton(
                   icon: Icons.copy_rounded,
@@ -795,22 +814,72 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
     if (_pages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 22),
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        children: [
-          for (var index = 0; index < _pages.length; index++)
-            _PreviewSheet(
-              key: ValueKey('preview-$index-${_pages[index].hashCode}'),
-              pageKey: _pageKeys.length > index ? _pageKeys[index] : null,
-              markdown: _pages[index],
-              settings: _settings,
-              index: index,
-              pageCount: _pages.length,
+    final theme = _settings.theme;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 14, 8),
+          child: Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: theme.accent,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: theme.border),
+                ),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  '${theme.name} · ${_settings.width}px · 点击页面可全屏放大',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _openSettings,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 6,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.tune_rounded, size: 16),
+                label: const Text('外观'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              children: [
+                for (var index = 0; index < _pages.length; index++)
+                  _PreviewSheet(
+                    key: ValueKey('preview-$index-${_pages[index].hashCode}'),
+                    pageKey: _pageKeys.length > index ? _pageKeys[index] : null,
+                    markdown: _pages[index],
+                    settings: _settings,
+                    index: index,
+                    pageCount: _pages.length,
+                    onTap: () => _openImmersivePreview(index),
+                  ),
+              ],
             ),
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -823,6 +892,7 @@ class _PreviewSheet extends StatelessWidget {
     required this.settings,
     required this.index,
     required this.pageCount,
+    required this.onTap,
   });
 
   final GlobalKey? pageKey;
@@ -830,6 +900,7 @@ class _PreviewSheet extends StatelessWidget {
   final MarkdownImageSettings settings;
   final int index;
   final int pageCount;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -841,7 +912,7 @@ class _PreviewSheet extends StatelessWidget {
           SizedBox(
             width: math.min(
               settings.width.toDouble(),
-              MediaQuery.sizeOf(context).width - 40,
+              MediaQuery.sizeOf(context).width - 32,
             ),
             child: Row(
               children: [
@@ -855,7 +926,7 @@ class _PreviewSheet extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  '${theme.name} · ${settings.width}px · 高清 PNG',
+                  '点击放大 · ${settings.width}px',
                   style: TextStyle(
                     color: theme.accent,
                     fontSize: 10.5,
@@ -866,16 +937,34 @@ class _PreviewSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topCenter,
-            child: RepaintBoundary(
-              key: pageKey,
-              child: MarkdownCanvas(
-                markdown: markdown,
-                settings: settings,
-                pageIndex: index,
-                pageCount: pageCount,
+          PressScale(
+            onTap: onTap,
+            scale: 0.985,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(
+                    settings.radius.toDouble(),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 28,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: RepaintBoundary(
+                  key: pageKey,
+                  child: MarkdownCanvas(
+                    markdown: markdown,
+                    settings: settings,
+                    pageIndex: index,
+                    pageCount: pageCount,
+                  ),
+                ),
               ),
             ),
           ),
@@ -905,11 +994,6 @@ class _ViewModeBar extends StatelessWidget {
           value: _MarkdownViewMode.edit,
           label: '编辑',
           icon: Icons.edit_note_rounded,
-        ),
-        SegmentOption(
-          value: _MarkdownViewMode.split,
-          label: '分屏',
-          icon: Icons.vertical_split_rounded,
         ),
         SegmentOption(
           value: _MarkdownViewMode.preview,
@@ -965,48 +1049,65 @@ class _ToolButton extends StatelessWidget {
   }
 }
 
-class _BottomExportBar extends StatelessWidget {
-  const _BottomExportBar({
-    required this.exporting,
-    required this.onSave,
-    required this.onShare,
+class _HeaderExportButton extends StatelessWidget {
+  const _HeaderExportButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.primary = false,
   });
 
-  final bool exporting;
-  final VoidCallback onSave;
-  final VoidCallback onShare;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 11),
-      decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.94),
-        border: Border(
-          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+    final enabled = onTap != null;
+    final background = primary
+        ? (enabled ? scheme.primary : scheme.surfaceContainerHighest)
+        : scheme.surface.withValues(alpha: 0.9);
+    final foreground = primary
+        ? (enabled ? scheme.onPrimary : scheme.onSurfaceVariant)
+        : (enabled ? scheme.onSurface : scheme.onSurfaceVariant);
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: primary ? Colors.transparent : scheme.outlineVariant,
+          ),
+          boxShadow: primary && enabled
+              ? [
+                  BoxShadow(
+                    color: scheme.primary.withValues(alpha: 0.24),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : null,
         ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: exporting ? null : onSave,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
-              icon: const Icon(Icons.photo_library_outlined, size: 18),
-              label: const Text('保存到相册'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: foreground),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: foreground,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: exporting ? null : onShare,
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
-              icon: const Icon(Icons.ios_share_rounded, size: 18),
-              label: const Text('分享高清图'),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

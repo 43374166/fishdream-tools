@@ -142,7 +142,7 @@ $code
     expect(resolveMediaUrl('data:image/png;base64,AA=='), startsWith('data:'));
   });
 
-  testWidgets('markdown workspace renders split/edit/preview on phone', (
+  testWidgets('markdown workspace uses edit/preview and top export actions', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -163,18 +163,27 @@ $code
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('MD 转图'), findsOneWidget);
-    expect(find.text('保存到相册'), findsOneWidget);
-    expect(find.text('分享高清图'), findsOneWidget);
+    expect(find.text('保存'), findsOneWidget);
+    expect(find.text('分享'), findsOneWidget);
+    expect(find.text('保存到相册'), findsNothing);
+    expect(find.text('分享高清图'), findsNothing);
+    expect(find.text('分屏'), findsNothing);
+    expect(find.textContaining('点击放大'), findsWidgets);
 
-    await tester.tap(find.text('预览'));
+    await tester.tap(find.byType(MarkdownCanvas).first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('高清 PNG'), findsWidgets);
+    expect(find.textContaining('预览 1 /'), findsOneWidget);
+    expect(find.text('双指缩放 · 左右滑动切页'), findsOneWidget);
+    await tester.tap(find.byTooltip('关闭预览'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('图片库'), findsOneWidget);
+    expect(find.text('AI 助手'), findsOneWidget);
+    expect(find.text('保存到相册'), findsNothing);
   });
 
   testWidgets('RepaintBoundary exports MarkdownCanvas at high pixel ratio', (
