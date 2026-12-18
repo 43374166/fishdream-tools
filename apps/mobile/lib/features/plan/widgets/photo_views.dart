@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/premium_widgets.dart';
+import '../../../core/widgets/segment_bar.dart';
 import '../data/photo_action_library.dart';
 import '../data/photo_plan_models.dart';
 
@@ -1091,31 +1092,20 @@ class _PhotoFieldViewState extends State<PhotoFieldView> {
           ),
         ),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              _FilterButton(
-                label: '全部 ${project.shots.length}',
-                selected: _filter == _FieldFilter.all,
-                onTap: () => setState(() => _filter = _FieldFilter.all),
-              ),
-              _FilterButton(
-                label: '待拍',
-                selected: _filter == _FieldFilter.pending,
-                onTap: () => setState(() => _filter = _FieldFilter.pending),
-              ),
-              _FilterButton(
-                label: '已完成',
-                selected: _filter == _FieldFilter.done,
-                onTap: () => setState(() => _filter = _FieldFilter.done),
-              ),
-            ],
-          ),
+        AnimatedSegmentBar<_FieldFilter>(
+          value: _filter,
+          onChanged: (value) => setState(() => _filter = value),
+          height: 44,
+          indicatorRadius: 11,
+          fontSize: 12.5,
+          options: [
+            SegmentOption(
+              value: _FieldFilter.all,
+              label: '全部 ${project.shots.length}',
+            ),
+            const SegmentOption(value: _FieldFilter.pending, label: '待拍'),
+            const SegmentOption(value: _FieldFilter.done, label: '已完成'),
+          ],
         ),
         const SizedBox(height: 13),
         AnimatedSwitcher(
@@ -1150,46 +1140,6 @@ class _PhotoFieldViewState extends State<PhotoFieldView> {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _FilterButton extends StatelessWidget {
-  const _FilterButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? scheme.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              fontSize: 12.5,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/premium_widgets.dart';
+import '../../../core/widgets/segment_bar.dart';
 import '../data/markdown_image_models.dart';
 
 class MarkdownSettingsSheet extends StatefulWidget {
@@ -365,56 +366,17 @@ class _Segment<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          for (final option in options)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(option.$1),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: value == option.$1
-                        ? scheme.surface
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: value == option.$1
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 7,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    option.$2,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: value == option.$1
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: value == option.$1
-                          ? FontWeight.w800
-                          : FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return AnimatedSegmentBar<T>(
+      value: value,
+      onChanged: onChanged,
+      height: 40,
+      padding: 3,
+      indicatorRadius: 9,
+      fontSize: 12,
+      options: [
+        for (final option in options)
+          SegmentOption(value: option.$1, label: option.$2),
+      ],
     );
   }
 }

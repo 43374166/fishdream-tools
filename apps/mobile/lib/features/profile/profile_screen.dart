@@ -11,6 +11,7 @@ import '../../core/theme/theme_store.dart';
 import '../../core/user/user_store.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
+import '../../core/widgets/segment_bar.dart';
 import '../legal/legal_document_screen.dart';
 import 'membership_benefits_screen.dart';
 import 'profile_edit_sheets.dart';
@@ -276,6 +277,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               uploadingAvatar: _uploadingAvatar,
                               onAvatarTap: _chooseAvatarSource,
                               onEdit: () => _editProfile(profile),
+                              onLogout: _logout,
                             ),
                           ),
                         ),
@@ -308,6 +310,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   onPrivacy: () =>
                                       _openLegal(LegalDocType.privacy),
                                   onBenefits: _openBenefits,
+                                  onLogout: _logout,
                                 ),
                                 _ProfileTab.membership => _MembershipTab(
                                   membership: membership,
@@ -369,6 +372,7 @@ class _ProfileHeader extends StatelessWidget {
     required this.uploadingAvatar,
     required this.onAvatarTap,
     required this.onEdit,
+    required this.onLogout,
   });
 
   final UserProfile profile;
@@ -376,6 +380,7 @@ class _ProfileHeader extends StatelessWidget {
   final bool uploadingAvatar;
   final VoidCallback onAvatarTap;
   final VoidCallback onEdit;
+  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -567,6 +572,16 @@ class _ProfileHeader extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.edit_rounded, size: 19),
               ),
+              const SizedBox(width: 3),
+              IconButton(
+                tooltip: '退出登录',
+                onPressed: onLogout,
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.logout_rounded, size: 19),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -655,85 +670,26 @@ class _TabSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const labels = {
-      _ProfileTab.info: ('资料', Icons.person_outline_rounded),
-      _ProfileTab.membership: ('会员', Icons.workspace_premium_outlined),
-      _ProfileTab.account: ('账号', Icons.shield_outlined),
-    };
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = (constraints.maxWidth - 8) / 3;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                left: tab.index * width,
-                top: 0,
-                bottom: 0,
-                width: width,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final item in _ProfileTab.values)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onChanged(item),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              labels[item]!.$2,
-                              size: 17,
-                              color: tab == item
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              labels[item]!.$1,
-                              style: TextStyle(
-                                color: tab == item
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                                fontSize: 13,
-                                fontWeight: tab == item
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
+    return AnimatedSegmentBar<_ProfileTab>(
+      value: tab,
+      onChanged: onChanged,
+      options: const [
+        SegmentOption(
+          value: _ProfileTab.info,
+          label: '资料',
+          icon: Icons.person_outline_rounded,
+        ),
+        SegmentOption(
+          value: _ProfileTab.membership,
+          label: '会员',
+          icon: Icons.workspace_premium_outlined,
+        ),
+        SegmentOption(
+          value: _ProfileTab.account,
+          label: '账号',
+          icon: Icons.shield_outlined,
+        ),
+      ],
     );
   }
 }
@@ -746,6 +702,7 @@ class _InfoTab extends StatelessWidget {
     required this.onTerms,
     required this.onPrivacy,
     required this.onBenefits,
+    required this.onLogout,
   });
 
   final UserProfile profile;
@@ -754,6 +711,7 @@ class _InfoTab extends StatelessWidget {
   final VoidCallback onTerms;
   final VoidCallback onPrivacy;
   final VoidCallback onBenefits;
+  final VoidCallback onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -862,6 +820,57 @@ class _InfoTab extends StatelessWidget {
                 title: '隐私政策',
                 subtitle: '版本 ${privacyDocument.version}',
                 onTap: onPrivacy,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        PremiumCard(
+          onTap: onLogout,
+          padding: const EdgeInsets.all(15),
+          backgroundColor: scheme.error.withValues(alpha: 0.07),
+          borderColor: scheme.error.withValues(alpha: 0.22),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: scheme.error.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.logout_rounded,
+                  size: 19,
+                  color: scheme.error,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '退出登录',
+                      style: TextStyle(
+                        color: scheme.error,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '清除本机登录凭证并返回登录页面',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.error.withValues(alpha: 0.75),
               ),
             ],
           ),

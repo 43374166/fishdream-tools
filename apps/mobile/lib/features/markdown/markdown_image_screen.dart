@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
+import '../../core/widgets/segment_bar.dart';
 import 'data/markdown_api.dart';
 import 'data/markdown_image_models.dart';
 import 'data/markdown_image_paginator.dart';
@@ -892,85 +893,30 @@ class _ViewModeBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const labels = {
-      _MarkdownViewMode.edit: ('编辑', Icons.edit_note_rounded),
-      _MarkdownViewMode.split: ('分屏', Icons.vertical_split_rounded),
-      _MarkdownViewMode.preview: ('预览', Icons.visibility_outlined),
-    };
-    return Container(
+    return AnimatedSegmentBar<_MarkdownViewMode>(
+      value: mode,
+      onChanged: onChanged,
       height: 44,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = (constraints.maxWidth - 8) / 3;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 230),
-                curve: Curves.easeOutCubic,
-                left: mode.index * width,
-                top: 0,
-                bottom: 0,
-                width: width,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final item in _MarkdownViewMode.values)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onChanged(item),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              labels[item]!.$2,
-                              size: 16,
-                              color: mode == item
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              labels[item]!.$1,
-                              style: TextStyle(
-                                color: mode == item
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                                fontSize: 12.5,
-                                fontWeight: mode == item
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
+      indicatorRadius: 11,
+      iconSize: 16,
+      fontSize: 12.5,
+      options: const [
+        SegmentOption(
+          value: _MarkdownViewMode.edit,
+          label: '编辑',
+          icon: Icons.edit_note_rounded,
+        ),
+        SegmentOption(
+          value: _MarkdownViewMode.split,
+          label: '分屏',
+          icon: Icons.vertical_split_rounded,
+        ),
+        SegmentOption(
+          value: _MarkdownViewMode.preview,
+          label: '预览',
+          icon: Icons.visibility_outlined,
+        ),
+      ],
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
+import '../../core/widgets/segment_bar.dart';
 
 class PlanShareLinks {
   const PlanShareLinks({
@@ -226,32 +227,24 @@ class _PlanShareSheetState extends State<PlanShareSheet> {
           onClose: () => Navigator.of(context).pop(),
         ),
         const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _PermissionTab(
-                  label: '只读查看',
-                  icon: Icons.visibility_outlined,
-                  selected: !_collabSelected,
-                  onTap: () => setState(() => _collabSelected = false),
-                ),
-              ),
-              Expanded(
-                child: _PermissionTab(
-                  label: '共创编辑',
-                  icon: Icons.group_outlined,
-                  selected: _collabSelected,
-                  onTap: () => setState(() => _collabSelected = true),
-                ),
-              ),
-            ],
-          ),
+        AnimatedSegmentBar<bool>(
+          value: _collabSelected,
+          onChanged: (value) => setState(() => _collabSelected = value),
+          height: 46,
+          indicatorRadius: 11,
+          fontSize: 12.5,
+          options: const [
+            SegmentOption(
+              value: false,
+              label: '只读查看',
+              icon: Icons.visibility_outlined,
+            ),
+            SegmentOption(
+              value: true,
+              label: '共创编辑',
+              icon: Icons.group_outlined,
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         Entrance(
@@ -373,65 +366,6 @@ class _Header extends StatelessWidget {
         ),
         IconButton(onPressed: onClose, icon: const Icon(Icons.close_rounded)),
       ],
-    );
-  }
-}
-
-class _PermissionTab extends StatelessWidget {
-  const _PermissionTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 210),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? scheme.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.07),
-                    blurRadius: 9,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 17,
-              color: selected ? scheme.primary : scheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

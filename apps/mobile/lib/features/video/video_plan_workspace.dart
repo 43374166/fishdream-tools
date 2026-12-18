@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
+import '../../core/widgets/segment_bar.dart';
 import '../plan/widgets/photo_views.dart';
 import '../shared/plan_share_sheet.dart';
 import 'data/video_plan_api.dart';
@@ -872,85 +873,27 @@ class _ViewSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const labels = {
-      _VideoWorkspaceView.script: ('剧本', Icons.article_outlined),
-      _VideoWorkspaceView.blocking: ('机位站位', Icons.view_in_ar_rounded),
-      _VideoWorkspaceView.field: ('现场执行', Icons.checklist_rounded),
-    };
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = (constraints.maxWidth - 8) / 3;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
-                left: view.index * width,
-                top: 0,
-                bottom: 0,
-                width: width,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 9,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final item in _VideoWorkspaceView.values)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onChanged(item),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              labels[item]!.$2,
-                              size: 17,
-                              color: view == item
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              labels[item]!.$1,
-                              style: TextStyle(
-                                color: view == item
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                                fontSize: 12.5,
-                                fontWeight: view == item
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
+    return AnimatedSegmentBar<_VideoWorkspaceView>(
+      value: view,
+      onChanged: onChanged,
+      fontSize: 12.5,
+      options: const [
+        SegmentOption(
+          value: _VideoWorkspaceView.script,
+          label: '剧本',
+          icon: Icons.article_outlined,
+        ),
+        SegmentOption(
+          value: _VideoWorkspaceView.blocking,
+          label: '机位站位',
+          icon: Icons.view_in_ar_rounded,
+        ),
+        SegmentOption(
+          value: _VideoWorkspaceView.field,
+          label: '现场执行',
+          icon: Icons.checklist_rounded,
+        ),
+      ],
     );
   }
 }

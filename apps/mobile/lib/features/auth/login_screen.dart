@@ -12,6 +12,7 @@ import '../../core/models/auth_models.dart';
 import '../../core/theme/theme_store.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
+import '../../core/widgets/segment_bar.dart';
 import '../legal/legal_document_screen.dart';
 import 'qq_login_sheet.dart';
 
@@ -852,75 +853,29 @@ class _AuthModeBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    const labels = {
-      _AuthMode.login: '登录',
-      _AuthMode.register: '注册',
-      _AuthMode.reset: '找回密码',
-    };
-    return Container(
+    return AnimatedSegmentBar<_AuthMode>(
+      value: mode,
+      onChanged: onChanged,
       height: 46,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final itemWidth = (constraints.maxWidth - 8) / 3;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                left: mode.index * itemWidth,
-                top: 0,
-                bottom: 0,
-                width: itemWidth,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: scheme.surface,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (final item in _AuthMode.values)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onChanged(item),
-                        child: Center(
-                          child: AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 180),
-                            style: TextStyle(
-                              color: mode == item
-                                  ? scheme.primary
-                                  : scheme.onSurfaceVariant,
-                              fontSize: 13.5,
-                              fontWeight: mode == item
-                                  ? FontWeight.w800
-                                  : FontWeight.w600,
-                            ),
-                            child: Text(labels[item]!),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
+      indicatorRadius: 11,
+      iconSize: 16,
+      options: const [
+        SegmentOption(
+          value: _AuthMode.login,
+          label: '登录',
+          icon: Icons.login_rounded,
+        ),
+        SegmentOption(
+          value: _AuthMode.register,
+          label: '注册',
+          icon: Icons.person_add_alt_1_rounded,
+        ),
+        SegmentOption(
+          value: _AuthMode.reset,
+          label: '找回密码',
+          icon: Icons.lock_reset_rounded,
+        ),
+      ],
     );
   }
 }

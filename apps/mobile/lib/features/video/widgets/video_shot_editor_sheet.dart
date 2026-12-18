@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/premium_widgets.dart';
+import '../../../core/widgets/segment_bar.dart';
 import '../data/video_plan_models.dart';
 import '../utils/video_constants.dart';
 import 'video_blocking_stage.dart';
@@ -539,32 +540,25 @@ class _VideoShotEditorSheetState extends State<VideoShotEditorSheet> {
                   onSubjectChanged: _updateSubject,
                 ),
                 const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Row(
-                    children: [
-                      _ModeButton(
-                        icon: Icons.videocam_outlined,
-                        label: '移动机位',
-                        selected: _blockingMode == BlockingEditMode.camera,
-                        onTap: () => setState(
-                          () => _blockingMode = BlockingEditMode.camera,
-                        ),
-                      ),
-                      _ModeButton(
-                        icon: Icons.open_with_rounded,
-                        label: '移动角色',
-                        selected: _blockingMode == BlockingEditMode.subject,
-                        onTap: () => setState(
-                          () => _blockingMode = BlockingEditMode.subject,
-                        ),
-                      ),
-                    ],
-                  ),
+                AnimatedSegmentBar<BlockingEditMode>(
+                  value: _blockingMode,
+                  onChanged: (value) => setState(() => _blockingMode = value),
+                  height: 42,
+                  indicatorRadius: 10,
+                  fontSize: 12,
+                  iconSize: 16,
+                  options: const [
+                    SegmentOption(
+                      value: BlockingEditMode.camera,
+                      label: '移动机位',
+                      icon: Icons.videocam_outlined,
+                    ),
+                    SegmentOption(
+                      value: BlockingEditMode.subject,
+                      label: '移动角色',
+                      icon: Icons.open_with_rounded,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 if (_blockingMode == BlockingEditMode.camera) ...[
@@ -1210,58 +1204,6 @@ class _VideoDropdown<T> extends StatelessWidget {
           isDense: true,
           items: items,
           onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeButton extends StatelessWidget {
-  const _ModeButton({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 190),
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? scheme.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
