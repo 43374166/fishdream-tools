@@ -1,0 +1,242 @@
+.membership-admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.membership-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.membership-settings-head {
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.membership-tabs-shell {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 22px;
+  padding: 10px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 15px;
+  background: var(--semi-color-bg-1);
+}
+
+.membership-tab-arrow {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 11px;
+  color: var(--semi-color-text-1);
+  background: var(--semi-color-bg-0);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.membership-tab-arrow:hover {
+  border-color: var(--semi-color-primary);
+  color: var(--semi-color-primary);
+  background: var(--semi-color-primary-light-default);
+}
+
+.membership-tab-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(108px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scrollbar-thumb, rgba(148, 163, 184, 0.4)) transparent;
+}
+
+.membership-setting-tab {
+  display: flex;
+  min-width: 108px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--semi-color-text-2);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+.membership-setting-tab:hover {
+  color: var(--semi-color-text-0);
+  background: var(--semi-color-fill-0);
+}
+
+.membership-setting-tab.is-active {
+  border-color: color-mix(in srgb, var(--semi-color-primary) 36%, var(--semi-color-border));
+  color: var(--semi-color-primary);
+  background: var(--semi-color-bg-0);
+  box-shadow: 0 8px 20px -18px var(--semi-color-primary);
+}
+
+.membership-setting-tab span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
+}
+
+.membership-setting-tab strong {
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.membership-setting-tab small {
+  color: var(--semi-color-text-3);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.membership-tab-panel {
+  margin-top: 18px;
+}
+
+.membership-tab-panel .membership-settings-section {
+  margin: 0;
+}
+
+.membership-tab-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--semi-color-border);
+}
+
+.membership-users-page .membership-toolbar {
+  margin-bottom: 2px;
+}
+
+.membership-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.membership-settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.membership-settings-section {
+  padding: 18px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 14px;
+  background: var(--semi-color-bg-1);
+}
+
+.membership-settings-section .membership-feature-grid {
+  margin-top: 14px;
+}
+
+.membership-settings-section__head strong {
+  display: block;
+  color: var(--semi-color-text-0);
+  font-size: 15px;
+}
+
+.membership-settings-section__head p {
+  margin: 5px 0 0;
+  color: var(--semi-color-text-2);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.membership-feature-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 12px;
+  background: var(--semi-color-bg-0);
+}
+
+.membership-feature-card strong {
+  display: block;
+  color: var(--semi-color-text-0);
+  font-size: 14px;
+}
+
+.membership-feature-card p {
+  margin: 6px 0 0;
+  color: var(--semi-color-text-2);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.membership-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.membership-grant-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--semi-color-text-1);
+  background: var(--semi-color-fill-0);
+}
+
+@media (max-width: 900px) {
+  .membership-tabs-shell {
+    grid-template-columns: 32px minmax(0, 1fr) 32px;
+    gap: 6px;
+    padding: 7px;
+  }
+
+  .membership-tab-strip {
+    grid-template-columns: repeat(6, minmax(108px, 1fr));
+  }
+
+  .membership-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .membership-feature-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .membership-feature-card .semi-input-number,
+  .membership-feature-card .semi-input-wrapper {
+    width: 100% !important;
+  }
+
+  .membership-tab-pager {
+    gap: 10px;
+  }
+}

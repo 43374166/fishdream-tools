@@ -1,0 +1,104 @@
+openapi: 3.1.0
+info:
+  title: FishDream AI API
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8899/v1
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      security: []
+      summary: Username, email or phone login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+                keyId: { type: string }
+  /auth/refresh-token:
+    post:
+      security: []
+      summary: Rotate access and refresh tokens
+  /auth/register:
+    post:
+      security: []
+      summary: Register after email verification
+  /auth/qr/create:
+    post:
+      security: []
+      summary: Create a one-time QR login session
+  /auth/qr/status:
+    get:
+      security: []
+      summary: Poll QR session status
+  /auth/qr/scan:
+    post:
+      summary: Mark a QR session as scanned by the authenticated mobile user
+  /auth/qr/confirm:
+    post:
+      summary: Confirm or cancel a QR login
+  /file/check:
+    post:
+      summary: Check whether the current user already owns a file hash
+  /file/upload-chunk:
+    post:
+      summary: Upload one file chunk
+  /file/merge:
+    post:
+      summary: Merge chunks and create a user-owned file record
+  /file/list:
+    get:
+      summary: List files owned by the current user
+  /ai/overview:
+    get:
+      summary: AI provider status, usage and recent tasks
+  /ai/contracts/analyze:
+    post:
+      summary: Extract and analyze a PDF, DOCX or text contract
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileId]
+              properties:
+                fileId: { type: integer }
+                contractType: { type: string }
+                focusAreas:
+                  type: array
+                  items: { type: string }
+  /ai/contracts/analyze-text:
+    post:
+      summary: Analyze OCR text using the same structured contract pipeline
+  /ai/ocr/process:
+    post:
+      summary: Correct, summarize and structure OCR text with DeepSeek
+  /ai/admin/settings:
+    get:
+      summary: Read admin AI provider and prompt settings without exposing the API key
+    put:
+      summary: Update provider, encrypted API key, model parameters and prompts
+  /ai/admin/test:
+    post:
+      summary: Test the currently effective DeepSeek configuration
+  /ai/tasks:
+    get:
+      summary: List AI tasks owned by the current user
+  /ai/tasks/{id}:
+    get:
+      summary: Get a user-owned AI task
+    delete:
+      summary: Delete a user-owned AI task
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

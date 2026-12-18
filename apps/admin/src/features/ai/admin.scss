@@ -1,0 +1,201 @@
+.ai-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ai-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.ai-page-head > div:first-child {
+  min-width: 0;
+}
+
+.ai-page-head h1 {
+  margin: 0 0 6px;
+  color: var(--semi-color-text-0);
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.ai-page-subtitle {
+  display: block;
+  color: var(--semi-color-text-2);
+  line-height: 1.7;
+}
+
+.admin-ai-tabs {
+  padding: 8px 20px 0;
+  border-bottom: 1px solid var(--semi-color-border);
+}
+
+.admin-ai-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  padding: 22px;
+}
+
+.admin-ai-panel,
+.admin-ai-note,
+.admin-ai-prompt-card {
+  border: 1px solid var(--semi-color-border);
+  border-radius: 16px;
+  background: var(--semi-color-bg-0);
+}
+
+.admin-ai-panel {
+  padding: 20px;
+}
+
+.admin-ai-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.admin-ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-ai-key-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 16px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 12px;
+  background: var(--semi-color-fill-0);
+}
+
+.admin-ai-key-status,
+.admin-ai-test {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  flex-wrap: wrap;
+}
+
+.admin-ai-test {
+  margin-top: 20px;
+}
+
+.admin-ai-note {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  color: var(--semi-color-text-1);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--semi-color-primary) 7%, var(--semi-color-bg-0)),
+      var(--semi-color-bg-0)
+    );
+}
+
+.admin-ai-note > svg {
+  color: var(--semi-color-primary);
+}
+
+.admin-ai-note p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.admin-ai-prompts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding: 22px;
+}
+
+.admin-ai-prompt-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--semi-color-primary) 26%, var(--semi-color-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--semi-color-primary) 5%, var(--semi-color-bg-0));
+}
+
+.admin-ai-prompt-intro > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-ai-prompt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-ai-prompt-group > header {
+  padding: 2px 4px;
+}
+
+.admin-ai-prompt-group > header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-ai-prompt-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.admin-ai-prompt-card {
+  padding: 18px;
+}
+
+.admin-ai-prompt-hint {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.admin-ai-prompt-card .semi-input-textarea-wrapper {
+  margin-top: 16px;
+}
+
+@media (max-width: 1100px) {
+  .admin-ai-section,
+  .admin-ai-prompts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .admin-ai-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-page-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

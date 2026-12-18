@@ -1,0 +1,41 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+# 注意：不要忽略 build/ —— 里面是本项目的构建插件源码
+# （plugin-html-cdn / plugin-monaco-workers / plugin-route-chunk-manifest / plugin-deploy-meta），
+# 它们是 vite.config.ts 的一部分，必须提交。
+build/*
+!build/plugin-*.ts
+dist-ssr
+*.local
+*.tar.gz
+
+# obsutil 是 16MB 的绿色单文件 exe，不进仓库。
+# 放置位置：tools/obsutil/obsutil.exe（scripts/deploy.js 会自动找到它）
+tools/
+
+package-lock.json
+yarn.lock
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Python
+__pycache__/
+*.pyc

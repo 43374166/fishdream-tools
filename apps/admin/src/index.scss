@@ -1,0 +1,315 @@
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light dark;
+  color: rgba(0, 0, 0, 0.87);
+  background-color: #ffffff;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  box-sizing: border-box;
+
+  /* 自定义布局变量 */
+  --semi-layout-header-height: 60px;
+  --semi-layout-footer-height: 60px;
+  --semi-layout-sidebar-width: 240px;
+  --semi-layout-content-padding: 24px;
+
+  /* 自定义颜色变量 */
+  --primary-color: #3370ff;
+  --success-color: #00b42a;
+  --warning-color: #ff7d00;
+  --error-color: #f53f3f;
+  --info-color: #165dff;
+
+  /* 自定义间距变量 */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  /* 自定义边框变量 */
+  --border-radius-sm: 4px;
+  --border-radius-md: 6px;
+  --border-radius-lg: 8px;
+  --border-color: #e5e6eb;
+
+  /* 自定义阴影变量 */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
+
+  /* 自定义动画变量 */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.3s ease;
+  --transition-slow: 0.5s ease;
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  box-sizing: border-box;
+  /* 防止路由切换动画（translateX）期间出现横向滚动条 */
+  overflow-x: hidden;
+  color: var(--semi-color-text-0);
+  background-color: var( --semi-color-bg-0);
+}
+
+/* 实用CSS类 */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--layout-content-padding);
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.rounded {
+  border-radius: var(--border-radius-md);
+}
+
+.rounded-lg {
+  border-radius: var(--border-radius-lg);
+}
+
+.shadow-sm {
+  box-shadow: var(--shadow-sm);
+}
+
+.shadow-md {
+  box-shadow: var(--shadow-md);
+}
+
+.shadow-lg {
+  box-shadow: var(--shadow-lg);
+}
+
+.p-xs { padding: var(--spacing-xs); }
+.p-sm { padding: var(--spacing-sm); }
+.p-md { padding: var(--spacing-md); }
+.p-lg { padding: var(--spacing-lg); }
+.p-xl { padding: var(--spacing-xl); }
+
+.m-xs { margin: var(--spacing-xs); }
+.m-sm { margin: var(--spacing-sm); }
+.m-md { margin: var(--spacing-md); }
+.m-lg { margin: var(--spacing-lg); }
+.m-xl { margin: var(--spacing-xl); }
+
+.mb-xs { margin-bottom: var(--spacing-xs); }
+.mb-sm { margin-bottom: var(--spacing-sm); }
+.mb-md { margin-bottom: var(--spacing-md); }
+.mb-lg { margin-bottom: var(--spacing-lg); }
+.mb-xl { margin-bottom: var(--spacing-xl); }
+
+.mt-xs { margin-top: var(--spacing-xs); }
+.mt-sm { margin-top: var(--spacing-sm); }
+.mt-md { margin-top: var(--spacing-md); }
+.mt-lg { margin-top: var(--spacing-lg); }
+.mt-xl { margin-top: var(--spacing-xl); }
+
+/* 更精美的滚动条设计 */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #c4c4c4;
+  box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, #6a6a6a, #626262);
+  border-radius: 7px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #383838, #383838);
+}
+
+::-webkit-scrollbar-corner {
+  background: #8d8d8d;
+}
+
+/* 路由切换：页面从左渐入动画（Soybean Admin 同款体验） */
+.route-page {
+  min-height: 100%;
+  animation: route-fade-slide-in 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 整屏页面（机器监管）：外壳必须有确定高度，子级 height:100% 才能生效 */
+.route-page--flush {
+  height: 100%;
+  min-height: 0;
+}
+
+@keyframes route-fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 路由懒加载占位：防白屏 */
+.route-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* ---------------------------------------------------------------------------
+   主题切换的圆形扩散过渡（View Transition API）
+   - 关掉默认的交叉淡入，只保留我们自己用 clip-path 做的扩散动画；
+   - 旧快照保持不动，新快照从点击处圆形放大覆盖。
+   浏览器不支持时不会被使用，主题仍然直接切换。
+--------------------------------------------------------------------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* ---------------------------------------------------------------------------
+   侧边栏：头部（logo）和底部（折叠按钮）固定，中间菜单区独立滚动
+   Semi 默认给 .semi-navigation-header-list-outer 写了 height:100%，
+   它会把 footer 顶到屏幕外；这里改成 flex 布局，把剩余高度全部给列表区。
+--------------------------------------------------------------------------- */
+.semi-layout-sider {
+  height: 100%;
+  overflow: hidden;
+}
+
+.semi-navigation-vertical,
+.semi-navigation-vertical .semi-navigation-inner {
+  height: 100%;
+  min-height: 0;
+}
+
+.semi-navigation-vertical .semi-navigation-inner {
+  overflow: hidden;
+}
+
+.semi-navigation-vertical .semi-navigation-header-list-outer {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto; /* 覆盖 Semi 的 height: 100% */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.semi-navigation-vertical .semi-navigation-list-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 菜单可以滚，但不显示滚动条 */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* 旧 Edge */
+}
+
+.semi-navigation-vertical .semi-navigation-list-wrapper::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.semi-navigation-vertical .semi-navigation-footer {
+  flex: 0 0 auto;
+}
+
+// ::-webkit-scrollbar {
+//   display: none;            /* Chrome, Safari和Opera */
+// }
+
+/* 纺织订单 / 机器监管 / 人员添加 的样式在 main.tsx 里按模块引入，
+   避免 Sass @import 在文件末尾触发 deprecation warning。 */
+
+/* 手机端：内容区压缩留白；机器监管整屏画布；底部页脚让位给内容 */
+@media (max-width: 768px) {
+  :root {
+    --semi-layout-footer-height: 0px;
+  }
+
+  .semi-layout-footer {
+    display: none !important;
+  }
+
+  .tx-app-content {
+    padding: 12px !important;
+  }
+
+  .tx-app-content--flush {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+/* 手机抽屉：二级菜单整体缩进，和一级菜单拉开层级 */
+.mobile-nav .semi-navigation-sub .semi-navigation-item {
+  padding-left: 22px;
+}

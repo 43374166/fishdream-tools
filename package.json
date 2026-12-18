@@ -1,0 +1,16 @@
+{
+  "name": "yumeng-tools",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:admin": "npm --prefix apps/admin run dev",
+    "build:web": "npm --prefix apps/web run build",
+    "build:admin": "npm --prefix apps/admin run build",
+    "typecheck:web": "npm --prefix apps/web run typecheck",
+    "typecheck:admin": "npm --prefix apps/admin run typecheck",
+    "dev:api": "go -C apps/api run ./cmd/server",
+    "test:api": "go -C apps/api test ./...",
+    "build:api": "go -C apps/api build ./cmd/server"
+  }
+}

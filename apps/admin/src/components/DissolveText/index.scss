@@ -1,0 +1,35 @@
+/**
+ * 逐字消散组件的基础样式
+ *
+ * 只做"文字能不能被单独变换"这件基础设施的事：
+ * 每个字必须是 inline-block（不然 transform / filter 不生效），
+ * 但整句仍然要能按正常中文排版自然换行、跟随父级字号与字距。
+ */
+
+.dt {
+  display: block;
+  margin: 0;
+  /* 逐字拆开后，父级的 letter-spacing 由每个字自己吃下，视觉上仍然是均匀字距 */
+  letter-spacing: inherit;
+}
+
+.dt__line {
+  display: block;
+}
+
+.dt__char {
+  display: inline-block;
+  /* 单个字内部不换行；字符之间仍然可以正常断行 */
+  white-space: pre;
+  /* 以字底为基准缩放 / 旋转，飘散时不会绕着字心乱转 */
+  transform-origin: 50% 68%;
+  backface-visibility: hidden;
+  will-change: transform, opacity, filter;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt__char {
+    /* 不做动画时不占合成层 */
+    will-change: auto;
+  }
+}

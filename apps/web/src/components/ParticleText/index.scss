@@ -1,0 +1,48 @@
+/**
+ * 粒子文字组件的基础样式
+ *
+ * 两层结构：
+ *  · .pt__dom    —— 真实文本（清晰的字形，静止时看到的就是它），占位置、给读屏/SEO/复制用
+ *  · .pt__canvas —— 视觉层，铺满整个"舞台"（首屏 section / 登录页左栏），只负责画粒子
+ * 转场时 JS 把 .pt__dom 的 opacity 压到 0，粒子接管；聚拢后再淡回来。
+ */
+
+.pt {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+}
+
+.pt__dom {
+  display: block;
+  color: inherit;
+  will-change: opacity;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.pt__line {
+  display: block;
+  white-space: nowrap;
+}
+
+.pt__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt__canvas {
+    display: none;
+  }
+
+  .pt__dom {
+    will-change: auto;
+  }
+}

@@ -1,0 +1,53 @@
+# ===== 编译产物 =====
+*.exe
+*.dll
+*.o
+*.out
+*.test
+fishdream-api
+/bin/
+/dist/
+
+# ===== 依赖管理文件 =====
+# go.sum 必须入库，用于供应链校验与可复现构建（此前被错误忽略）
+/tmp/
+
+# ===== 日志和缓存 =====
+*.log
+*.cache
+coverage.out
+coverage.html
+*.prof
+
+# ===== 本地配置（绝不入库）=====
+.env
+.env.local
+.env.*.local
+config.yaml
+secrets.json
+*.tmp
+
+# ===== IDE =====
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# ===== 运行期数据目录 =====
+uploads/
+merge/
+data/
+logs/
+
+# ===== 激活码签发私钥（绝不提交，只放服务器）=====
+conf/license_private_key.pem
+
+# ===== 生成物 =====
+docs/
+
+# ===== 数据库同步脚本（scripts/sync-db.ps1）=====
+# sync-db.local.env 里是本机 MySQL 的明文口令，sync-db.local.cmd 同理；
+# dump_*.sql 是 mysqldump 出来的生产数据快照（含 bcrypt 哈希），都不能入库。
+sync-db.local.env
+sync-db.local.cmd
+scripts/dump_*.sql

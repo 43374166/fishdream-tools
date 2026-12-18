@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-label="杂志感棚拍人像样片">
+  <defs>
+    <linearGradient id="studio" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3e8d7"/>
+      <stop offset="0.58" stop-color="#dfc4aa"/>
+      <stop offset="1" stop-color="#b68d73"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf5" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#fff8e8" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6b3f36"/>
+      <stop offset="1" stop-color="#37252a"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3e292d"/>
+      <stop offset="1" stop-color="#241b24"/>
+    </linearGradient>
+    <linearGradient id="vignette" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b1c1d" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2b1c1d" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="720" fill="url(#studio)"/>
+
+  <g opacity="0.78">
+    <path d="M0 0 H284 L96 720 H0 Z" fill="url(#beam)"/>
+    <path d="M324 0 H462 L274 720 H136 Z" fill="url(#beam)" opacity="0.58"/>
+    <path d="M760 0 H842 L654 720 H572 Z" fill="url(#beam)" opacity="0.34"/>
+  </g>
+
+  <path d="M0 588 C202 558 388 592 594 570 C808 548 1004 584 1200 554 L1200 720 L0 720 Z" fill="#8c6557" opacity="0.38"/>
+  <ellipse cx="626" cy="670" rx="246" ry="34" fill="#432b2d" opacity="0.24"/>
+
+  <path d="M760 496 C760 386 842 302 946 302 C1048 302 1128 386 1128 496 L1128 628 H760 Z" fill="#a77f6a" opacity="0.34"/>
+  <path d="M808 628 C808 516 866 438 942 438 C1018 438 1076 516 1076 628 Z" fill="#8a6457" opacity="0.42"/>
+
+  <g>
+    <ellipse cx="572" cy="292" rx="62" ry="78" fill="url(#skin)"/>
+    <path d="M518 306 C500 260 518 214 562 202 C606 190 644 218 644 262 C644 288 632 310 612 324 C602 286 578 260 544 256 C534 276 530 294 518 306 Z" fill="#2b2027"/>
+    <path d="M648 264 C668 258 676 276 662 302 C654 316 638 322 626 316 Z" fill="#4d3437"/>
+    <path d="M508 360 C536 340 584 336 622 350 C672 368 704 406 716 456 L750 628 H418 L456 462 C466 412 482 378 508 360 Z" fill="url(#coat)"/>
+    <path d="M566 344 L628 494 L678 368" fill="none" stroke="#e4c3a8" stroke-width="5" stroke-linecap="round" opacity="0.44"/>
+    <path d="M502 398 C470 466 458 536 454 606" fill="none" stroke="#f8e4cb" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+    <path d="M690 392 C722 438 740 494 748 556" fill="none" stroke="#3a2428" stroke-width="10" stroke-linecap="round" opacity="0.6"/>
+    <path d="M574 334 C592 352 618 354 640 336" fill="none" stroke="#f2d2b6" stroke-width="5" stroke-linecap="round" opacity="0.72"/>
+  </g>
+
+  <g opacity="0.58" fill="none" stroke="#4e3834" stroke-width="2">
+    <path d="M36 82 V36 H82"/>
+    <path d="M1118 36 H1164 V82"/>
+    <path d="M36 638 V684 H82"/>
+    <path d="M1118 684 H1164 V638"/>
+    <rect x="34" y="34" width="1132" height="652" rx="2" stroke-opacity="0.28"/>
+  </g>
+  <rect width="1200" height="720" fill="url(#vignette)"/>
+</svg>

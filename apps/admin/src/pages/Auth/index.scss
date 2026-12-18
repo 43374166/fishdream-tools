@@ -1,0 +1,423 @@
+/**
+ * 登录页样式：左侧静态品牌栏 + 右侧表单
+ *
+ * 设计原则：只保留一层非常浅的背景色差、一条分隔线和一个轻边框卡片；
+ * 动效全部移除，靠字号、留白和 Semi 的主题变量区分层次。
+ */
+
+.lm-page {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background-color: var(--semi-color-bg-0);
+  color: var(--semi-color-text-0);
+}
+
+/* ==========================================================================
+   左栏 · 品牌
+   ========================================================================== */
+
+.lm-showcase {
+  position: relative;
+  flex: 0 0 44%;
+  min-width: 0;
+  display: flex;
+  padding: 56px 64px;
+  /* 左侧带一点品牌色，和右侧纯背景明确分开 */
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      color-mix(in oklab, var(--semi-color-primary) 9%, transparent),
+      transparent 58%
+    ),
+    color-mix(in oklab, var(--semi-color-primary) 4%, var(--semi-color-bg-1));
+  border-right: 1px solid var(--semi-color-border);
+}
+
+.lm-showcase__inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.lm-showcase__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lm-logo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--semi-color-primary);
+  box-shadow: 0 6px 16px -10px color-mix(in oklab, var(--semi-color-primary) 80%, transparent);
+}
+
+.lm-showcase__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.lm-showcase__brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--semi-color-text-0);
+}
+
+.lm-showcase__brand-tag {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--semi-color-text-3);
+}
+
+.lm-showcase__body {
+  margin: auto 0;
+  padding: 48px 0;
+}
+
+/* 诗句上方的小标签，对齐 adobe 首屏 eyebrow + 大标题的层次 */
+.lm-eyebrow {
+  margin: 0 0 16px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.24em;
+  color: var(--semi-color-text-3);
+}
+
+/* 逐字消散的诗句：字号按两行九字排进 440px 栏宽 */
+.lm-poem {
+  margin: 0;
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 620;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  color: var(--semi-color-text-0);
+}
+
+.lm-poem__from {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  color: var(--semi-color-text-3);
+}
+
+.lm-subtitle {
+  min-height: 30px;
+  margin: 20px 0 0;
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--semi-color-text-2);
+}
+
+.lm-typewriter {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.lm-caret {
+  width: 1px;
+  height: 1.05em;
+  flex: 0 0 auto;
+  background: var(--semi-color-primary);
+  animation: lm-caret-blink 1s steps(1, end) infinite;
+}
+
+@keyframes lm-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.lm-showcase__meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--semi-color-text-3);
+}
+
+/* ==========================================================================
+   右栏 · 表单
+   ========================================================================== */
+
+.lm-panel {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: var(--semi-color-bg-0);
+}
+
+.lm-panel__actions {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lm-card {
+  width: 100%;
+  max-width: 392px;
+  padding: 36px 32px 30px;
+  border-radius: 18px;
+  background-color: var(--semi-color-bg-2);
+  border: 1px solid var(--semi-color-border);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 24px 60px -40px rgba(15, 23, 42, 0.28);
+}
+
+.lm-card__head {
+  margin-bottom: 26px;
+}
+
+.lm-card__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--semi-color-text-0);
+}
+
+.lm-card__desc {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--semi-color-text-2);
+}
+
+/* 错误提示 */
+.lm-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--semi-color-danger);
+  background: color-mix(in oklab, var(--semi-color-danger) 8%, transparent);
+  border: 1px solid color-mix(in oklab, var(--semi-color-danger) 22%, transparent);
+}
+
+/* 表单细节 */
+.lm-form .semi-form-field {
+  margin-bottom: 16px;
+}
+
+.lm-form .semi-form-field-label-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--semi-color-text-1);
+}
+
+.lm-form .semi-input-wrapper {
+  border-radius: 10px;
+}
+
+.lm-form .semi-input-wrapper-focus {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--semi-color-primary) 14%, transparent);
+}
+
+.lm-form__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 22px;
+}
+
+.lm-link {
+  font-size: 12px;
+  color: var(--semi-color-primary);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.lm-link:hover {
+  opacity: 0.7;
+}
+
+/* 登录按钮：交给 Semi 的主色实底，只收一下高度和圆角 */
+.lm-card .lm-submit.semi-button {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px -14px color-mix(in oklab, var(--semi-color-primary) 80%, transparent);
+}
+
+.lm-card__footer {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--semi-color-border);
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--semi-color-text-3);
+}
+
+/* 登录失败抖动（唯一的动效，且只用于错误反馈） */
+.lm-card--shake {
+  animation: lm-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes lm-shake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-7px);
+  }
+  40%,
+  60% {
+    transform: translateX(7px);
+  }
+}
+
+/* ==========================================================================
+   响应式
+   ========================================================================== */
+
+@media (max-width: 1180px) {
+  .lm-showcase {
+    padding: 44px 40px;
+  }
+
+  .lm-panel {
+    padding: 40px 28px;
+  }
+}
+
+@media (max-width: 960px) {
+  .lm-page {
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .lm-showcase {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 24px 24px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--semi-color-border);
+  }
+
+  .lm-showcase__inner {
+    max-width: none;
+  }
+
+  .lm-showcase__body {
+    margin: 0;
+    padding: 18px 0 0;
+  }
+
+  .lm-poem {
+    font-size: 23px;
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+  }
+
+  .lm-poem__from {
+    margin-top: 10px;
+    font-size: 11px;
+  }
+
+  .lm-subtitle {
+    min-height: 24px;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .lm-showcase__meta {
+    display: none;
+  }
+
+  .lm-panel {
+    flex: 1 1 auto;
+    align-items: flex-start;
+    padding: 28px 20px 40px;
+    overflow: visible;
+  }
+
+  .lm-panel__actions {
+    top: 12px;
+    right: 12px;
+  }
+
+  .lm-card {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px 4px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .lm-card__head {
+    margin-bottom: 20px;
+  }
+
+  .lm-card__title {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-card--shake {
+    animation: none;
+  }
+
+  .lm-caret {
+    animation: none;
+  }
+
+  .lm-link {
+    transition: none;
+  }
+}

@@ -1,0 +1,64 @@
+/* ==========================================================================
+   首屏 hero：小标签 + 粒子诗句 + 出处 + 说明
+   ========================================================================== */
+
+/* 首屏文案块：宽度上限跟着视口走，窄屏时不许溢出屏幕外 */
+.ih-copy {
+  max-width: calc(100vw - 40px);
+  box-sizing: border-box;
+}
+
+.ih-eyebrow {
+  margin: 0 0 18px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.3em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ih-poem {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 56px);
+  font-weight: 600;
+  line-height: 1.34;
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow: 0 6px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* 字是 canvas 用粒子画的，text-shadow 不生效；
+   换 drop-shadow 给同样的"压在照片上也能看清"的效果 */
+.ih-poem .pt__canvas {
+  filter: drop-shadow(0 3px 18px rgba(0, 0, 0, 0.5));
+}
+
+.ih-poem-from {
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.ih-desc {
+  margin: 26px 0 30px;
+  max-width: 44ch;
+  font-size: 16px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.box {
+  /* spotlight tracks the pointer within the box, lit only while it's inside */
+  position: relative;
+  z-index: 100;
+  width: 100px;
+  height: 100px;
+  background-color: #f5f1f1;
+  background: radial-gradient(
+    7rem 7rem at calc(var(--live-local-pointer-x-ratio) * 100%) calc(var(--live-local-pointer-y-ratio) * 100%),
+    color-mix(in oklab, var(--accent) calc(var(--live-local-pointer-inside) * 50%), transparent),
+    transparent 70%
+  );
+}

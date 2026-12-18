@@ -1,0 +1,56 @@
+# FishDreamGo 开发热重载配置（air）
+# 用法：air          —— 在项目根目录执行即可
+#       air -c .air.toml
+root = "."
+testdata_dir = "testdata"
+tmp_dir = "tmp"
+
+[build]
+  # 构建整个 cmd/server 包（不要写成单个 .go 文件：那样同包其它文件不会被编译）
+  cmd = "go build -o ./tmp/main.exe ./cmd/server"
+  bin = "./tmp/main.exe"
+  # 首次构建失败也继续监听，避免 syntax error 时 air 直接退出
+  stop_on_error = true
+  # 每次构建前清屏，日志更干净
+  delay = 800
+  exclude_dir = ["assets", "tmp", "vendor", "testdata", "node_modules", ".git", "uploads", "merge", "data", "logs", "docs"]
+  exclude_file = []
+  # 测试文件变化不触发重启
+  exclude_regex = ["_test.go"]
+  exclude_unchanged = false
+  follow_symlink = false
+  full_bin = ""
+  include_dir = []
+  # 监听 .env 变化，改配置即自动重启
+  include_ext = ["go", "tpl", "tmpl", "html", "env"]
+  include_file = []
+  kill_delay = "2s"
+  log = "build-errors.log"
+  poll = false
+  poll_interval = 0
+  post_cmd = []
+  pre_cmd = []
+  rerun = false
+  rerun_delay = 500
+  # 用中断信号优雅停止旧进程（配合 http.Server 的优雅停机）
+  send_interrupt = true
+  clean_on_exit = false
+
+[color]
+  app = "blue"
+  build = "yellow"
+  main = "magenta"
+  runner = "green"
+  watcher = "cyan"
+
+[log]
+  main_only = false
+  silent = false
+  time = true
+
+[misc]
+  clean_on_exit = false
+
+[screen]
+  clear_on_rebuild = false
+  keep_scroll = true

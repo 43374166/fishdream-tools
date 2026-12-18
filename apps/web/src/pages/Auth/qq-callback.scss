@@ -1,0 +1,79 @@
+.qq-callback-page {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+  color: var(--semi-color-text-0);
+  background:
+    radial-gradient(
+      70% 58% at 50% 0%,
+      color-mix(in srgb, var(--semi-color-primary) 13%, transparent),
+      transparent 70%
+    ),
+    var(--semi-color-bg-1);
+}
+
+.qq-callback-card {
+  display: flex;
+  width: min(100%, 440px);
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 42px 34px 38px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 20px;
+  background: var(--semi-color-bg-0);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.03),
+    0 28px 70px -44px rgba(15, 23, 42, 0.34);
+  text-align: center;
+}
+
+.qq-callback-logo {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 17px;
+  color: #fff;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--semi-color-primary) 66%, #2b8cff),
+      var(--semi-color-primary)
+    );
+  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--semi-color-primary) 76%, transparent);
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.qq-callback-logo.is-error {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--semi-color-danger) 72%, #ff9a76),
+      var(--semi-color-danger)
+    );
+  box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--semi-color-danger) 76%, transparent);
+}
+
+.qq-callback-card h1 {
+  margin: 6px 0 0;
+  font-size: 21px;
+  font-weight: 740;
+  line-height: 1.35;
+}
+
+.qq-callback-card p {
+  max-width: 320px;
+  margin: 0 0 8px;
+  color: var(--semi-color-text-2);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.qq-callback-card .semi-button {
+  min-width: 150px;
+}

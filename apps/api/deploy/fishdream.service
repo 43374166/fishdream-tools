@@ -1,0 +1,55 @@
+[Unit]
+Description=FishDreamGo backend
+Documentation=https://github.com/your-org/fish-dream-go
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 专用非 root 账号：先执行
+#   useradd --system --home /opt/fishdream --shell /usr/sbin/nologin fishdream
+User=fishdream
+Group=fishdream
+
+# 应用目录（不要和 Go 工具链目录混用）
+WorkingDirectory=/opt/fishdream
+ExecStart=/opt/fishdream/server
+
+# 生产配置：真实环境变量优先，.env 仅作补充。
+# 建议把敏感值放进 /etc/fishdream/fishdream.env（chmod 600，属主 root:fishdream）
+EnvironmentFile=-/opt/fishdream/.env
+EnvironmentFile=-/etc/fishdream/fishdream.env
+Environment=APP_ENV=production
+
+# 优雅停机：匹配代码中的 signal.NotifyContext（SIGTERM）
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=always
+RestartSec=5
+
+# 日志走 journald（结构化 JSON 日志便于采集）
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fishdream
+
+# ── 安全加固 ──
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+# 只允许写这些目录：上传目录、临时分片、日志（按 .env 中的实际路径调整）
+ReadWritePaths=/opt/fishdream/uploads /opt/fishdream/tmp /opt/fishdream/logs
+# 激活码私钥目录只读
+ReadOnlyPaths=/opt/fishdream/conf
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>%VITE_APP_TITLE%</title>
+
+    <!--
+      ============================================================
+      这个文件是**唯一**从 1Mbps 服务器下载的东西，所以它必须尽可能小。
+      请勿在此文件中添加：
+        · <link rel="preload"> / modulepreload（会让浏览器抢下载首屏不要的 chunk）
+        · 第三方字体（Google Fonts 在国内不可达，且会阻塞渲染；已改用系统字体栈）
+        · 大段内联 CSS（下面只放"首屏必需"的变量和骨骼屏样式）
+      目标：gzip 后 < 2KB。
+      ============================================================
+    -->
+
+    <!-- 首屏关键样式内联：不依赖任何外部请求即可画出骨骼屏，消除白屏与布局抖动 -->
+    <style>
+      /* 自定义 CSS 变量（与 src/index.scss 的 :root 保持一致，
+         避免外部 CSS 到达前主题色/间距跳动） */
+      :root {
+        --primary-color: #3370ff;
+        --semi-layout-header-height: 60px;
+        --semi-layout-footer-height: 60px;
+        --semi-layout-sidebar-width: 240px;
+        --semi-layout-content-padding: 24px;
+        --semi-border-radius-small: 3px;
+        --semi-border-radius-medium: 6px;
+        --semi-border-radius-large: 12px;
+        /* Semi 亮色主题关键变量：让骨骼屏和加载占位直接是最终配色 */
+        --semi-color-primary: #3370ff;
+        --semi-color-text-0: rgba(0, 0, 0, 0.9);
+        --semi-color-text-1: rgba(0, 0, 0, 0.8);
+        --semi-color-text-2: rgba(0, 0, 0, 0.62);
+        --semi-color-text-3: rgba(0, 0, 0, 0.35);
+        --semi-color-bg-0: #ffffff;
+        --semi-color-bg-1: #f7f8fa;
+        --semi-color-bg-2: #ffffff;
+        --semi-color-fill-0: rgba(46, 50, 56, 0.05);
+        --semi-color-border: rgba(28, 31, 35, 0.08);
+        color-scheme: light dark;
+      }
+      /* 跟随系统深色 */
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --semi-color-text-0: rgba(255, 255, 255, 0.9);
+          --semi-color-text-1: rgba(255, 255, 255, 0.8);
+          --semi-color-text-2: rgba(255, 255, 255, 0.6);
+          --semi-color-text-3: rgba(255, 255, 255, 0.35);
+          --semi-color-bg-0: #16161a;
+          --semi-color-bg-1: #232429;
+          --semi-color-bg-2: #1c1f23;
+          --semi-color-fill-0: rgba(255, 255, 255, 0.08);
+          --semi-color-border: rgba(255, 255, 255, 0.08);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        color: var(--semi-color-text-0);
+        background-color: var(--semi-color-bg-0);
+        /* 路由切换动画（translateX）期间防止横向滚动条 */
+        overflow-x: hidden;
+      }
+      #root { width: 100%; min-height: 100vh; }
+
+      /* 首屏骨骼屏：JS/CSS 尚未到达时先展示，避免长时间白屏。
+         #root 一旦被 React 填充，CSS 自动隐藏它 —— 不依赖任何 JS 回调。 */
+      #app-boot {
+        display: none;
+        position: fixed;
+        inset: 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: var(--semi-color-bg-0);
+        z-index: 1;
+      }
+      #root:empty + #app-boot { display: flex; }
+      #app-boot .boot-ring {
+        width: 34px;
+        height: 34px;
+        border: 3px solid var(--semi-color-fill-0);
+        border-top-color: var(--semi-color-primary);
+        border-radius: 50%;
+        animation: boot-spin 0.8s linear infinite;
+      }
+      #app-boot .boot-text {
+        font-size: 13px;
+        color: var(--semi-color-text-2);
+      }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- 骨骼屏：与 #root 同级，靠 `#root:empty + #app-boot` 规则控制显隐 -->
+    <div id="app-boot">
+      <div class="boot-ring"></div>
+      <div class="boot-text">正在加载…</div>
+    </div>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

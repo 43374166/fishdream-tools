@@ -1,0 +1,21 @@
+{
+  "color": {
+    "primary": "#3370FF",
+    "success": "#00B42A",
+    "warning": "#FF7D00",
+    "danger": "#F53F3F",
+    "darkBackground": "#111318",
+    "lightBackground": "#F5F7FA"
+  },
+  "radius": {
+    "small": 8,
+    "medium": 14,
+    "large": 20
+  },
+  "risk": {
+    "high": "high",
+    "medium": "medium",
+    "low": "low"
+  }
+}
+

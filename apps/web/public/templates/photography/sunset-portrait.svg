@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-label="日落逆光人像样片">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffbf78"/>
+      <stop offset="0.46" stop-color="#ef7b68"/>
+      <stop offset="1" stop-color="#4f3658"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#653f53"/>
+      <stop offset="1" stop-color="#262038"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff5c9" stop-opacity="0.98"/>
+      <stop offset="0.35" stop-color="#ffd287" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#ffd287" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe1ad"/>
+      <stop offset="1" stop-color="#ff9f79"/>
+    </linearGradient>
+    <linearGradient id="dress" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#352641"/>
+      <stop offset="1" stop-color="#1d172e"/>
+    </linearGradient>
+    <linearGradient id="vignette" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1229" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1a1229" stop-opacity="0.34"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="720" fill="url(#sky)"/>
+  <circle cx="790" cy="246" r="280" fill="url(#sunGlow)"/>
+  <circle cx="790" cy="246" r="126" fill="#fff0bd" opacity="0.92"/>
+
+  <g opacity="0.32" fill="#fff2cf">
+    <circle cx="168" cy="140" r="42"/>
+    <circle cx="248" cy="202" r="22"/>
+    <circle cx="1052" cy="126" r="54"/>
+    <circle cx="986" cy="202" r="24"/>
+    <circle cx="1110" cy="246" r="16"/>
+    <circle cx="82" cy="288" r="18"/>
+  </g>
+
+  <path d="M0 466 C138 426 248 438 372 470 C524 508 650 442 798 456 C946 470 1052 420 1200 448 L1200 720 L0 720 Z" fill="#70475a" opacity="0.72"/>
+  <path d="M0 520 C182 492 324 530 488 514 C672 496 806 530 952 506 C1058 488 1132 488 1200 500 L1200 720 L0 720 Z" fill="url(#ground)"/>
+  <path d="M0 594 C208 566 360 610 576 588 C814 564 1004 610 1200 576 L1200 720 L0 720 Z" fill="#19152a" opacity="0.68"/>
+
+  <ellipse cx="566" cy="674" rx="260" ry="38" fill="#151125" opacity="0.34"/>
+
+  <g>
+    <path d="M438 692 C456 584 482 490 516 426 C535 390 560 366 590 352 L646 354 C682 370 710 404 730 456 C758 528 784 614 806 692 Z" fill="url(#dress)"/>
+    <path d="M560 342 C548 302 550 270 570 246 C591 220 632 220 653 244 C674 269 674 309 660 348 C642 372 582 370 560 342 Z" fill="#241a34"/>
+    <path d="M566 238 C592 210 646 208 674 242 C704 278 690 336 664 374 C676 326 662 274 630 252 C602 236 580 236 566 238 Z" fill="#2d203d"/>
+    <path d="M580 300 C588 330 610 346 634 346 C618 360 590 358 570 336 Z" fill="#3b2848"/>
+    <path d="M608 266 C612 334 606 402 592 462" fill="none" stroke="#ffcf99" stroke-width="8" stroke-linecap="round" opacity="0.78"/>
+    <path d="M650 258 C676 294 678 342 660 386" fill="none" stroke="url(#rim)" stroke-width="10" stroke-linecap="round" opacity="0.86"/>
+    <path d="M682 430 C730 474 766 540 792 620" fill="none" stroke="url(#rim)" stroke-width="8" stroke-linecap="round" opacity="0.58"/>
+    <path d="M508 462 C472 528 454 602 444 664" fill="none" stroke="#ffb18d" stroke-width="6" stroke-linecap="round" opacity="0.38"/>
+    <path d="M705 426 C748 478 770 530 786 574" fill="none" stroke="#ffd8a8" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <g opacity="0.48" fill="none" stroke="#ffe5b8" stroke-width="2">
+    <path d="M36 82 V36 H82"/>
+    <path d="M1118 36 H1164 V82"/>
+    <path d="M36 638 V684 H82"/>
+    <path d="M1118 684 H1164 V638"/>
+    <rect x="34" y="34" width="1132" height="652" rx="2" stroke-opacity="0.2"/>
+  </g>
+  <rect width="1200" height="720" fill="url(#vignette)"/>
+</svg>

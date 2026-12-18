@@ -1,0 +1,164 @@
+.qq-login-admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.qq-login-admin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+
+.qq-login-admin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.qq-login-admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.qq-login-admin-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qq-login-admin-enable {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 12px;
+  background: var(--semi-color-fill-0);
+}
+
+.qq-login-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.qq-login-admin-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.qq-login-admin-field--full {
+  grid-column: 1 / -1;
+}
+
+.qq-login-admin-field > span {
+  color: var(--semi-color-text-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qq-login-admin-field small {
+  color: var(--semi-color-text-2);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.qq-login-admin-field code {
+  margin: 0 3px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--semi-color-fill-1);
+  font-size: 11px;
+}
+
+.qq-login-admin-key-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 12px;
+  background: var(--semi-color-fill-0);
+}
+
+.qq-login-admin-key-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.qq-login-admin-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.qq-login-admin-note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--semi-color-primary) 7%, var(--semi-color-bg-0)),
+      var(--semi-color-bg-0)
+    );
+}
+
+.qq-login-admin-note > svg {
+  color: var(--semi-color-primary);
+}
+
+.qq-login-admin-note .semi-typography {
+  line-height: 1.7;
+}
+
+.qq-login-admin-domain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 13px;
+  border: 1px solid color-mix(in srgb, var(--semi-color-primary) 28%, var(--semi-color-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--semi-color-primary) 7%, var(--semi-color-bg-0));
+}
+
+.qq-login-admin-domain span {
+  color: var(--semi-color-text-2);
+  font-size: 11px;
+}
+
+.qq-login-admin-domain strong {
+  color: var(--semi-color-primary);
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.qq-login-admin-domain.is-empty strong {
+  color: var(--semi-color-text-2);
+  font-size: 12px;
+}
+
+@media (max-width: 980px) {
+  .qq-login-admin-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .qq-login-admin-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .qq-login-admin-field--full {
+    grid-column: auto;
+  }
+}

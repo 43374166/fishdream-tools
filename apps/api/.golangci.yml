@@ -1,0 +1,60 @@
+# golangci-lint 配置
+# 说明：初始配置刻意保守——先开启能稳定通过的检查（这些在本次整改中已全部修好），
+# 把更容易误报的检查列在下方注释里，团队可按自己的节奏逐步打开。
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  disable-all: true
+  enable:
+    - govet        # 官方 vet（含 lostcancel / copylocks 等）
+    - ineffassign  # 无效赋值
+    - unused       # 未使用的代码
+    - misspell     # 拼写
+    - bodyclose    # HTTP 响应体未关闭
+    - noctx        # 发起 HTTP 请求未带 context
+    - rowserrcheck # sql.Rows.Err 未检查
+    - errcheck     # 未处理的错误
+    - staticcheck  # 静态检查（含 SA/ST 系列）
+
+linters-settings:
+  errcheck:
+    # 这些函数的返回值在 Go 中约定俗成可以忽略
+    exclude-functions:
+      - (io.Closer).Close
+      - (*os.File).Close
+      - (github.com/gin-gonic/gin.ResponseWriter).Write
+      - fmt.Fprintln
+      - fmt.Fprintf
+  govet:
+    enable:
+      - lostcancel
+      - copylocks
+      - nilness
+  staticcheck:
+    checks:
+      - all
+      - -SA1019  # 暂不阻断「使用已废弃 API」的告警（部分来自第三方 SDK）
+
+issues:
+  # 单次最多报告的问题数
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  exclude-rules:
+    # 测试文件放宽
+    - path: _test\.go
+      linters: [errcheck, gosec, noctx]
+    # 兼容层（迁移完成后删除）
+    - path: (configs|database)/
+      text: "SA1019"
+    # 许可证 CLI 是本地工具，允许直接打印
+    - path: cmd/license-cli/
+      linters: [errcheck, forbidigo]
+
+# 后续建议逐步打开（打开前请先修复存量问题）：
+#   - gosec        安全扫描（SQL 拼接、弱随机数、文件权限等）
+#   - gocritic     更激进的风格与性能建议
+#   - revive       风格检查（可替代 golint）
+#   - cyclop       圈复杂度（可用来发现新的 god function）
+#   - dupl         重复代码检测

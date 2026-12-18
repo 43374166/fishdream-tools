@@ -1,0 +1,45 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+apps/web/certs/*.key
+*.p12
+*.mobileprovision
+*.provisionprofile
+
+# Web
+apps/web/node_modules/
+apps/web/dist/
+apps/web/.vite/
+
+# Admin
+apps/admin/node_modules/
+apps/admin/dist/
+apps/admin/.vite/
+apps/admin/certs/
+
+# Go API
+apps/api/uploads/
+apps/api/tmp/
+apps/api/bin/
+apps/api/*.exe
+apps/api/mainGo
+apps/api/fishdream-api
+apps/api/gin.log
+
+# Flutter
+apps/mobile/.dart_tool/
+apps/mobile/.flutter-plugins
+apps/mobile/.flutter-plugins-dependencies
+apps/mobile/build/
+apps/mobile/ios/Flutter/ephemeral/
+apps/mobile/android/.gradle/
+
+# Tooling
+.runtime/
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+

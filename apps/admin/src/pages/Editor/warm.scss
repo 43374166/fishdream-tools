@@ -1,0 +1,65 @@
+.warm {
+  background-color: #fff8f5 !important;
+  padding: 20px !important;
+
+  h1 {
+    color: #ff7e4f;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: #ff9d7c;
+  }
+
+  strong {
+    color: #ff7e4f;
+  }
+
+  p {
+    color: #666;
+  }
+
+  li {
+    color: #666;
+  }
+
+  th,
+  td {
+    color: #666;
+    // border: 1px solid #ddd;
+    padding: 5px;
+    border-collapse: collapse;
+    border-spacing: 0; /* 明确设置单元格间距为0 */
+    text-align: left;
+    margin: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    width: 100%;
+    background-color: #fff0e8;
+    border-bottom: 2px solid #ffc7b3;
+  }
+
+  hr {
+    border: 0;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      rgba(255, 120, 83, 0.1) 0%,
+      rgba(255, 128, 82, 0.5) 50%,
+      rgba(255, 135, 91, 0.1) 100%
+    );
+  }
+
+  .base {
+    color: #ff7e4f;
+  }
+}
