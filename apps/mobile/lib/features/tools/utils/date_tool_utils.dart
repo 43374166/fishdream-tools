@@ -1,3 +1,5 @@
+import 'package:lunar/lunar.dart';
+
 DateTime dateOnly(DateTime value) =>
     DateTime(value.year, value.month, value.day);
 
@@ -33,6 +35,60 @@ String formatChineseDate(DateTime date, {bool includeWeekday = true}) {
   final base = '${date.year}年${date.month}月${date.day}日';
   if (!includeWeekday) return base;
   return '$base ${_weekdays[date.weekday - 1]}';
+}
+
+class LunarDateInfo {
+  const LunarDateInfo({
+    required this.solarDate,
+    required this.lunarYear,
+    required this.lunarMonth,
+    required this.lunarDay,
+    required this.lunarMonthName,
+    required this.lunarDayName,
+    required this.zodiac,
+    required this.yearGanZhi,
+    required this.monthGanZhi,
+    required this.dayGanZhi,
+    required this.timeGanZhi,
+  });
+
+  final DateTime solarDate;
+  final int lunarYear;
+  final int lunarMonth;
+  final int lunarDay;
+  final String lunarMonthName;
+  final String lunarDayName;
+  final String zodiac;
+  final String yearGanZhi;
+  final String monthGanZhi;
+  final String dayGanZhi;
+  final String? timeGanZhi;
+
+  String get lunarLabel => '农历$yearGanZhi年$lunarMonthName月$lunarDayName';
+
+  String get zodiacLabel => '属$zodiac';
+
+  String get dateGanZhiLabel => '$yearGanZhi年 $monthGanZhi月 $dayGanZhi日';
+
+  String get ganZhiLabel =>
+      timeGanZhi == null ? dateGanZhiLabel : '$dateGanZhiLabel $timeGanZhi时';
+}
+
+LunarDateInfo lunarDateInfo(DateTime date, {bool includeTime = false}) {
+  final lunar = Lunar.fromDate(date);
+  return LunarDateInfo(
+    solarDate: dateOnly(date),
+    lunarYear: lunar.getYear(),
+    lunarMonth: lunar.getMonth(),
+    lunarDay: lunar.getDay(),
+    lunarMonthName: lunar.getMonthInChinese(),
+    lunarDayName: lunar.getDayInChinese(),
+    zodiac: lunar.getYearShengXiao(),
+    yearGanZhi: lunar.getYearInGanZhi(),
+    monthGanZhi: lunar.getMonthInGanZhi(),
+    dayGanZhi: lunar.getDayInGanZhi(),
+    timeGanZhi: includeTime ? lunar.getTimeInGanZhi() : null,
+  );
 }
 
 class DateReminderEvent {

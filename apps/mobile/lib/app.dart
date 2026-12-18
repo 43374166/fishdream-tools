@@ -7,6 +7,7 @@ import 'core/legal/agreement_store.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_store.dart';
 import 'core/user/user_store.dart';
+import 'core/widgets/keyboard_dismiss.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/main_shell.dart';
 import 'features/legal/agreement_consent_screen.dart';
@@ -44,6 +45,9 @@ class MultiAiApp extends StatelessWidget {
                 radiusStyle: AppRadiusStyle.soft,
               ),
               themeMode: theme.mode,
+              builder: (context, child) => KeyboardDismissRegion(
+                child: child ?? const SizedBox.shrink(),
+              ),
               home: const _SplashScreen(),
             );
           }
@@ -70,6 +74,8 @@ class MultiAiApp extends StatelessWidget {
             ),
             themeAnimationDuration: const Duration(milliseconds: 460),
             themeAnimationCurve: Curves.easeOutCubic,
+            builder: (context, child) =>
+                KeyboardDismissRegion(child: child ?? const SizedBox.shrink()),
             home: !agreement.accepted
                 ? const AgreementConsentScreen()
                 : auth.loggedIn

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
 import 'utils/date_tool_utils.dart';
+import 'widgets/lunar_date_summary.dart';
 import 'widgets/tool_components.dart';
 
 enum _DateToolTab { countdown, offset, reminders }
@@ -214,6 +215,7 @@ class _DateReminderScreenState extends State<DateReminderScreen> {
 
   Widget _buildTodayCard(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
     final startOfYear = DateTime(_today.year, 1, 1);
     final nextYear = DateTime(_today.year + 1, 1, 1);
     final passed = daysBetweenDates(startOfYear, _today) + 1;
@@ -286,6 +288,12 @@ class _DateReminderScreenState extends State<DateReminderScreen> {
               color: const Color(0xFFF0713A),
             ),
           ),
+          const SizedBox(height: 12),
+          LunarDateSummary(
+            date: now,
+            includeTime: true,
+            accent: const Color(0xFFF0713A),
+          ),
         ],
       ),
     );
@@ -316,6 +324,8 @@ class _DateReminderScreenState extends State<DateReminderScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              const SizedBox(height: 10),
+              LunarDateSummary(date: _targetDate, accent: accent),
               const SizedBox(height: 11),
               Wrap(
                 spacing: 7,
@@ -406,9 +416,19 @@ class _DateReminderScreenState extends State<DateReminderScreen> {
             onPressed: _chooseBase,
             child: const Text('选择日期'),
           ),
-          child: Text(
-            formatChineseDate(_baseDate),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                formatChineseDate(_baseDate),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              LunarDateSummary(date: _baseDate),
+            ],
           ),
         ),
         ToolSectionCard(
@@ -470,6 +490,7 @@ class _DateReminderScreenState extends State<DateReminderScreen> {
           backgroundColor: scheme.primary.withValues(alpha: 0.08),
           borderColor: scheme.primary.withValues(alpha: 0.2),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 '推算结果',
@@ -497,7 +518,10 @@ class _DateReminderScreenState extends State<DateReminderScreen> {
                   fontFamily: 'monospace',
                   fontSize: 12.5,
                 ),
+                textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 12),
+              LunarDateSummary(date: result),
             ],
           ),
         ),
@@ -536,6 +560,12 @@ class _DateReminderScreenState extends State<DateReminderScreen> {
                   color: scheme.primary,
                   fontWeight: FontWeight.w700,
                 ),
+              ),
+              const SizedBox(height: 9),
+              LunarDateSummary(
+                date: _reminderDate,
+                accent: scheme.primary,
+                dense: true,
               ),
               const SizedBox(height: 11),
               TextField(
@@ -726,6 +756,15 @@ class _EventGroup extends StatelessWidget {
                                 fontSize: 11.5,
                               ),
                             ),
+                            if (date != null) ...[
+                              const SizedBox(height: 5),
+                              LunarDateSummary(
+                                date: date,
+                                accent: color,
+                                dense: true,
+                                framed: false,
+                              ),
+                            ],
                             if (event.note.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
