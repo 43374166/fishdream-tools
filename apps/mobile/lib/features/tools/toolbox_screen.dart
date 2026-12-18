@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
 import 'big_screen_text_screen.dart';
-import 'crypto_tool_screen.dart';
 import 'date_reminder_screen.dart';
-import 'jwt_tool_screen.dart';
-import 'password_tool_screen.dart';
 import 'qr_code_tool_screen.dart';
 
 class ToolboxScreen extends StatelessWidget {
@@ -29,27 +26,6 @@ class ToolboxScreen extends StatelessWidget {
         Icons.calendar_month_rounded,
         const [Color(0xFFF0713A), Color(0xFFFFA363)],
         () => const DateReminderScreen(),
-      ),
-      (
-        '密码工具箱',
-        '强度检测 · 随机生成',
-        Icons.password_rounded,
-        const [Color(0xFF0E9F8A), Color(0xFF4ACBB6)],
-        () => const PasswordToolScreen(),
-      ),
-      (
-        '加密与编码',
-        'AES · Base64 · 哈希',
-        Icons.enhanced_encryption_rounded,
-        const [Color(0xFF7658F6), Color(0xFFA98BFF)],
-        () => const CryptoToolScreen(),
-      ),
-      (
-        'JWT 解析',
-        '结构解析 · 过期检查 · 验签',
-        Icons.code_rounded,
-        const [Color(0xFF0891B2), Color(0xFF38BDF8)],
-        () => const JwtToolScreen(),
       ),
       (
         '大屏文字',
@@ -153,7 +129,7 @@ class ToolboxScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '生成、计算与开发辅助工具全部在当前设备完成，不需要登录云端即可使用。',
+                      '二维码、日期计算与大屏展示全部在当前设备完成，不需要登录云端即可使用。',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.84),
                         fontSize: 12.5,
@@ -165,7 +141,7 @@ class ToolboxScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const SectionTitle(title: '全部工具', subtitle: '6 个本地工具 · 免登录即可使用'),
+            const SectionTitle(title: '全部工具', subtitle: '3 个本地工具 · 免登录即可使用'),
             const SizedBox(height: 11),
             LayoutBuilder(
               builder: (context, constraints) {

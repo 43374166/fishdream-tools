@@ -231,7 +231,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           _FeatureCard(
                             title: '小工具',
-                            subtitle: '二维码 · 日期 · 加解密',
+                            subtitle: '二维码 · 日期 · 大屏文字',
                             icon: Icons.widgets_rounded,
                             colors: const [
                               Color(0xFF0891B2),
