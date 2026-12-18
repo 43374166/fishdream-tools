@@ -12,6 +12,7 @@ import '../legal/legal_document_screen.dart';
 import '../profile/membership_benefits_screen.dart';
 import '../profile/theme_settings_sheet.dart';
 import '../scanner/scan_login_screen.dart';
+import '../tools/toolbox_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.onSelectTab});
@@ -60,6 +61,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _openScanner() {
     pushPremium(context, const ScanLoginScreen());
+  }
+
+  void _openTools() {
+    pushPremium(context, const ToolboxScreen());
   }
 
   @override
@@ -225,6 +230,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             onTap: () => widget.onSelectTab(3),
                           ),
                           _FeatureCard(
+                            title: '小工具',
+                            subtitle: '二维码 · 日期 · 加解密',
+                            icon: Icons.widgets_rounded,
+                            colors: const [
+                              Color(0xFF0891B2),
+                              Color(0xFF38BDF8),
+                            ],
+                            onTap: _openTools,
+                          ),
+                          _FeatureCard(
                             title: '合同智能审计',
                             subtitle: '风险条款 · 完整报告',
                             icon: Icons.description_rounded,
@@ -253,6 +268,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               Color(0xFFFF8DB4),
                             ],
                             onTap: _openScanner,
+                          ),
+                          _FeatureCard(
+                            title: '主题与外观',
+                            subtitle: '亮暗模式 · 调色板',
+                            icon: Icons.palette_rounded,
+                            colors: const [
+                              Color(0xFF0E9F8A),
+                              Color(0xFF4ACBB6),
+                            ],
+                            onTap: _openTheme,
                           ),
                         ];
                         return Wrap(
