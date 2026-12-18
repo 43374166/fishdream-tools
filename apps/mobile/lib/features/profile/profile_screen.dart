@@ -496,43 +496,51 @@ class _ProfileHeader extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                (member
-                                        ? const Color(0xFFFFD36E)
-                                        : Colors.white)
-                                    .withValues(alpha: member ? 0.18 : 0.17),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                member
-                                    ? Icons.workspace_premium_rounded
-                                    : Icons.person_rounded,
-                                color: member
-                                    ? const Color(0xFFFFD36E)
-                                    : Colors.white,
-                                size: 13,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                member ? (membership?.planName ?? '会员') : '免费版',
-                                style: TextStyle(
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  (member
+                                          ? const Color(0xFFFFD36E)
+                                          : Colors.white)
+                                      .withValues(alpha: member ? 0.18 : 0.17),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  member
+                                      ? Icons.workspace_premium_rounded
+                                      : Icons.person_rounded,
                                   color: member
                                       ? const Color(0xFFFFD36E)
                                       : Colors.white,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
+                                  size: 13,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 3),
+                                Flexible(
+                                  child: Text(
+                                    member
+                                        ? (membership?.planName ?? '会员')
+                                        : '免费版',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: member
+                                          ? const Color(0xFFFFD36E)
+                                          : Colors.white,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
