@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../core/auth/auth_store.dart';
-import '../../core/theme/theme_store.dart';
-import '../contract/contract_screen.dart';
-import '../history/history_screen.dart';
+import '../markdown/markdown_image_screen.dart';
+import '../plan/photo_plan_screen.dart';
+import '../profile/profile_screen.dart';
+import '../video/video_plan_screen.dart';
+import 'dashboard_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -14,57 +14,101 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  final PageController _pageController = PageController();
+  late final List<Widget> _pages;
   int _index = 0;
 
-  static const _titles = ['合同审计', '合同审计记录'];
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      DashboardScreen(onSelectTab: _select),
+      const PhotoPlanScreen(),
+      const VideoPlanScreen(),
+      const MarkdownImageScreen(),
+      const ProfileScreen(),
+    ];
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _select(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_titles[_index]),
-        actions: [
-          IconButton(
-            tooltip: '切换主题',
-            onPressed: () => context.read<ThemeStore>().toggle(brightness),
-            icon: Icon(
-              brightness == Brightness.dark
-                  ? Icons.light_mode
-                  : Icons.dark_mode,
+      extendBody: false,
+      body: PageView(
+        controller: _pageController,
+        physics: const NeverScrollableScrollPhysics(),
+        allowImplicitScrolling: true,
+        onPageChanged: (value) {
+          if (value != _index) setState(() => _index = value);
+        },
+        children: _pages,
+      ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF0D1119) : Colors.white,
+          border: Border(
+            top: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
             ),
           ),
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              if (value == 'logout') context.read<AuthStore>().logout();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'logout', child: Text('退出登录')),
-            ],
-          ),
-        ],
-      ),
-      body: IndexedStack(
-        index: _index,
-        children: const [
-          ContractScreen(),
-          HistoryScreen(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.description_outlined),
-            selectedIcon: Icon(Icons.description),
-            label: '合同审计',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history),
-            label: '审计记录',
-          ),
-        ],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? 0.26 : 0.055),
+              blurRadius: 24,
+              offset: const Offset(0, -8),
+            ),
+          ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _select,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.space_dashboard_outlined),
+              selectedIcon: Icon(Icons.space_dashboard_rounded),
+              label: '首页',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.camera_alt_outlined),
+              selectedIcon: Icon(Icons.camera_alt_rounded),
+              label: '拍照',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.movie_creation_outlined),
+              selectedIcon: Icon(Icons.movie_creation_rounded),
+              label: '视频',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_mosaic_outlined),
+              selectedIcon: Icon(Icons.auto_awesome_mosaic_rounded),
+              label: '转图',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: '我的',
+            ),
+          ],
+        ),
       ),
     );
   }

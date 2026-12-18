@@ -287,8 +287,8 @@ class _ContractScreenState extends State<ContractScreen> {
                     _images.isNotEmpty
                         ? '图片会在本地提取文字后进入合同审计'
                         : _bytes == null
-                            ? 'PDF / DOCX / DOC / TXT / MD · 最大 100MB'
-                            : _sizeText(_bytes!.length),
+                        ? 'PDF / DOCX / DOC / TXT / MD · 最大 100MB'
+                        : _sizeText(_bytes!.length),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -303,7 +303,10 @@ class _ContractScreenState extends State<ContractScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('合同类型', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text(
+                  '合同类型',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: _contractType,
@@ -315,10 +318,16 @@ class _ContractScreenState extends State<ContractScreen> {
                     DropdownMenuItem(value: '租赁合同', child: Text('租赁合同')),
                     DropdownMenuItem(value: '保密协议', child: Text('保密协议')),
                   ],
-                  onChanged: _busy ? null : (value) => setState(() => _contractType = value ?? '通用合同'),
+                  onChanged: _busy
+                      ? null
+                      : (value) =>
+                            setState(() => _contractType = value ?? '通用合同'),
                 ),
                 const SizedBox(height: 18),
-                const Text('重点关注', style: TextStyle(fontWeight: FontWeight.w700)),
+                const Text(
+                  '重点关注',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -340,12 +349,12 @@ class _ContractScreenState extends State<ContractScreen> {
                         onSelected: _busy
                             ? null
                             : (selected) => setState(() {
-                                  if (selected) {
-                                    _focus.add(item);
-                                  } else {
-                                    _focus.remove(item);
-                                  }
-                                }),
+                                if (selected) {
+                                  _focus.add(item);
+                                } else {
+                                  _focus.remove(item);
+                                }
+                              }),
                       ),
                   ],
                 ),
@@ -383,7 +392,9 @@ class _ContractScreenState extends State<ContractScreen> {
             margin: const EdgeInsets.fromLTRB(18, 12, 18, 0),
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -402,7 +413,10 @@ class _ContractScreenState extends State<ContractScreen> {
                     children: [
                       Text(
                         '综合风险 ${_riskLabel(analysis['overallRisk']?.toString())}',
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -416,7 +430,12 @@ class _ContractScreenState extends State<ContractScreen> {
               ],
             ),
           ),
-          const TabBar(tabs: [Tab(text: '风险条款'), Tab(text: '完整报告')]),
+          const TabBar(
+            tabs: [
+              Tab(text: '风险条款'),
+              Tab(text: '完整报告'),
+            ],
+          ),
           Expanded(
             child: TabBarView(
               children: [
@@ -433,23 +452,40 @@ class _ContractScreenState extends State<ContractScreen> {
                           '${issue['id'] ?? index + 1}. ${issue['clauseTitle'] ?? issue['category'] ?? '风险条款'}',
                         ),
                         subtitle: Text(issue['location']?.toString() ?? ''),
-                        childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                        childrenPadding: const EdgeInsets.fromLTRB(
+                          18,
+                          0,
+                          18,
+                          18,
+                        ),
                         expandedCrossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _DetailBlock(label: '原文', text: issue['original']?.toString()),
-                          _DetailBlock(label: '问题', text: issue['problem']?.toString()),
-                          _DetailBlock(label: '风险', text: issue['risk']?.toString()),
-                          _DetailBlock(label: '建议', text: issue['suggestion']?.toString()),
-                          _DetailBlock(label: '参考条款', text: issue['suggestedClause']?.toString()),
+                          _DetailBlock(
+                            label: '原文',
+                            text: issue['original']?.toString(),
+                          ),
+                          _DetailBlock(
+                            label: '问题',
+                            text: issue['problem']?.toString(),
+                          ),
+                          _DetailBlock(
+                            label: '风险',
+                            text: issue['risk']?.toString(),
+                          ),
+                          _DetailBlock(
+                            label: '建议',
+                            text: issue['suggestion']?.toString(),
+                          ),
+                          _DetailBlock(
+                            label: '参考条款',
+                            text: issue['suggestedClause']?.toString(),
+                          ),
                         ],
                       ),
                     );
                   },
                 ),
-                Markdown(
-                  data: report,
-                  padding: const EdgeInsets.all(18),
-                ),
+                Markdown(data: report, padding: const EdgeInsets.all(18)),
               ],
             ),
           ),
@@ -467,7 +503,9 @@ class _ContractScreenState extends State<ContractScreen> {
 
   void _show(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -501,7 +539,10 @@ class _DetailBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          ),
           const SizedBox(height: 4),
           Text(text!, style: const TextStyle(height: 1.6)),
         ],
@@ -514,7 +555,8 @@ String _mime(String name) {
   final ext = name.split('.').last.toLowerCase();
   return switch (ext) {
     'pdf' => 'application/pdf',
-    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'docx' =>
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'doc' => 'application/msword',
     'txt' => 'text/plain',
     'md' => 'text/markdown',
@@ -529,7 +571,7 @@ String _sizeText(int bytes) {
 }
 
 String _riskLabel(String? level) => switch (level) {
-      'high' => '高',
-      'low' => '低',
-      _ => '中',
-    };
+  'high' => '高',
+  'low' => '低',
+  _ => '中',
+};

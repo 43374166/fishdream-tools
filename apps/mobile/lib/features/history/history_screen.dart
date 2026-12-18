@@ -31,9 +31,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       });
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -62,40 +62,38 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: _loading
               ? const Center(child: CircularProgressIndicator())
               : _tasks.isEmpty
-                  ? const Center(child: Text('暂无合同审计记录'))
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                        itemCount: _tasks.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          final task = _tasks[index];
-                          return Card(
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.all(14),
-                              leading: const CircleAvatar(
-                                child: Icon(Icons.description),
-                              ),
-                              title: Text(
-                                task['title']?.toString() ?? '合同审计',
-                              ),
-                              subtitle: Padding(
-                                padding: const EdgeInsets.only(top: 5),
-                                child: Text(
-                                  '${_status(task['status'])} · ${_date(task['createdAt'])} · ${((task['promptTokens'] as num? ?? 0) + (task['completionTokens'] as num? ?? 0)).toInt()} token',
-                                ),
-                              ),
-                              trailing: task['overallRisk'] == null
-                                  ? null
-                                  : _RiskChip(
-                                      level: task['overallRisk'].toString(),
-                                    ),
+              ? const Center(child: Text('暂无合同审计记录'))
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    itemCount: _tasks.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final task = _tasks[index];
+                      return Card(
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.all(14),
+                          leading: const CircleAvatar(
+                            child: Icon(Icons.description),
+                          ),
+                          title: Text(task['title']?.toString() ?? '合同审计'),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(
+                              '${_status(task['status'])} · ${_date(task['createdAt'])} · ${((task['promptTokens'] as num? ?? 0) + (task['completionTokens'] as num? ?? 0)).toInt()} token',
                             ),
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+                          trailing: task['overallRisk'] == null
+                              ? null
+                              : _RiskChip(
+                                  level: task['overallRisk'].toString(),
+                                ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
         ),
       ],
     );
@@ -124,12 +122,14 @@ class _RiskChip extends StatelessWidget {
 }
 
 String _status(dynamic status) => switch (status?.toString()) {
-      'success' => '已完成',
-      'failed' => '失败',
-      _ => '处理中',
-    };
+  'success' => '已完成',
+  'failed' => '失败',
+  _ => '处理中',
+};
 
 String _date(dynamic value) {
   final parsed = DateTime.tryParse(value?.toString() ?? '');
-  return parsed == null ? '' : DateFormat('MM-dd HH:mm').format(parsed.toLocal());
+  return parsed == null
+      ? ''
+      : DateFormat('MM-dd HH:mm').format(parsed.toLocal());
 }

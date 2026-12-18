@@ -59,9 +59,9 @@ class _ScanLoginScreenState extends State<ScanLoginScreen> {
       if (confirmed == true) Navigator.pop(context);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     } finally {
       _handling = false;
