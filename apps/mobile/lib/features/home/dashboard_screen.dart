@@ -59,8 +59,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _openScanner() {
-    pushPremium(context, const ScanLoginScreen());
+  Future<void> _openScanner() async {
+    final profile = context.read<UserStore>().profile;
+    final accountName =
+        profile?.nickname ?? context.read<AuthStore>().username ?? '当前账号';
+    final confirmed = await pushPremium<bool>(
+      context,
+      ScanLoginScreen(accountName: accountName),
+    );
+    if (confirmed == true && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('已确认登录 Web 端')));
+    }
   }
 
   void _openTools() {

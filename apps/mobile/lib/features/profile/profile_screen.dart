@@ -13,6 +13,7 @@ import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
 import '../../core/widgets/segment_bar.dart';
 import '../legal/legal_document_screen.dart';
+import '../scanner/scan_login_screen.dart';
 import 'membership_benefits_screen.dart';
 import 'profile_edit_sheets.dart';
 import 'theme_settings_sheet.dart';
@@ -183,6 +184,51 @@ class _ProfileScreenState extends State<ProfileScreen>
     pushPremium(context, const MembershipBenefitsScreen());
   }
 
+  Future<void> _openScanner() async {
+    final store = context.read<UserStore>();
+    final auth = context.read<AuthStore>();
+    final accountName = store.profile?.nickname ?? auth.username ?? '当前账号';
+    final confirmed = await pushPremium<bool>(
+      context,
+      ScanLoginScreen(accountName: accountName),
+    );
+    if (confirmed == true && mounted) {
+      _showMessage('已确认登录 Web 端');
+    }
+  }
+
+  Future<void> _openSettingsSheet() async {
+    await AppBottomSheet.show<void>(
+      context: context,
+      builder: (sheetContext) => _ProfileSettingsSheet(
+        onTheme: () {
+          Navigator.of(sheetContext).pop();
+          _openThemeSettings();
+        },
+        onAccount: () {
+          Navigator.of(sheetContext).pop();
+          setState(() => _tab = _ProfileTab.account);
+        },
+        onBenefits: () {
+          Navigator.of(sheetContext).pop();
+          _openBenefits();
+        },
+        onTerms: () {
+          Navigator.of(sheetContext).pop();
+          _openLegal(LegalDocType.terms);
+        },
+        onPrivacy: () {
+          Navigator.of(sheetContext).pop();
+          _openLegal(LegalDocType.privacy);
+        },
+        onLogout: () {
+          Navigator.of(sheetContext).pop();
+          _logout();
+        },
+      ),
+    );
+  }
+
   Future<void> _bindQq() async {
     final store = context.read<UserStore>();
     try {
@@ -268,9 +314,21 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                     slivers: [
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                        padding: const EdgeInsets.fromLTRB(18, 10, 14, 12),
                         sliver: SliverToBoxAdapter(
                           child: Entrance(
+                            child: _ProfileTopBar(
+                              onScan: _openScanner,
+                              onSettings: _openSettingsSheet,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                        sliver: SliverToBoxAdapter(
+                          child: Entrance(
+                            delay: const Duration(milliseconds: 45),
                             child: _ProfileHeader(
                               profile: profile,
                               membership: membership,
@@ -360,6 +418,234 @@ class _ProfileScreenState extends State<ProfileScreen>
         onPressed: store.refresh,
         icon: const Icon(Icons.refresh_rounded),
         label: const Text('重新加载'),
+      ),
+    );
+  }
+}
+
+class _ProfileTopBar extends StatelessWidget {
+  const _ProfileTopBar({required this.onScan, required this.onSettings});
+
+  final VoidCallback onScan;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '我的',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '账号、会员与使用偏好',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        _TopActionButton(
+          icon: Icons.qr_code_scanner_rounded,
+          label: '扫码',
+          onTap: onScan,
+        ),
+        const SizedBox(width: 8),
+        _TopActionButton(
+          icon: Icons.settings_outlined,
+          label: '设置',
+          onTap: onSettings,
+        ),
+      ],
+    );
+  }
+}
+
+class _TopActionButton extends StatelessWidget {
+  const _TopActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 11),
+        decoration: BoxDecoration(
+          color: scheme.surface.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: scheme.outlineVariant),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: scheme.primary),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileSettingsSheet extends StatelessWidget {
+  const _ProfileSettingsSheet({
+    required this.onTheme,
+    required this.onAccount,
+    required this.onBenefits,
+    required this.onTerms,
+    required this.onPrivacy,
+    required this.onLogout,
+  });
+
+  final VoidCallback onTheme;
+  final VoidCallback onAccount;
+  final VoidCallback onBenefits;
+  final VoidCallback onTerms;
+  final VoidCallback onPrivacy;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final themeStore = context.watch<ThemeStore>();
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '设置',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '外观、账号、协议与会员服务',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          PremiumCard(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                _MenuTile(
+                  icon: Icons.palette_outlined,
+                  title: '主题与外观',
+                  subtitle:
+                      '${themeStore.palette.name} · ${_themeModeName(themeStore.mode)}',
+                  onTap: onTheme,
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Divider(),
+                ),
+                _MenuTile(
+                  icon: Icons.shield_outlined,
+                  title: '账号与安全',
+                  subtitle: '密码、QQ 绑定与登录安全',
+                  onTap: onAccount,
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Divider(),
+                ),
+                _MenuTile(
+                  icon: Icons.workspace_premium_outlined,
+                  title: '会员权益说明',
+                  subtitle: '查看当前等级与详细权益对照',
+                  onTap: onBenefits,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          PremiumCard(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              children: [
+                _MenuTile(
+                  icon: Icons.description_outlined,
+                  title: '用户协议',
+                  subtitle: '版本 ${termsDocument.version}',
+                  onTap: onTerms,
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Divider(),
+                ),
+                _MenuTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: '隐私政策',
+                  subtitle: '版本 ${privacyDocument.version}',
+                  onTap: onPrivacy,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: onLogout,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: scheme.error,
+              side: BorderSide(color: scheme.error.withValues(alpha: 0.35)),
+              minimumSize: const Size.fromHeight(50),
+            ),
+            icon: const Icon(Icons.logout_rounded, size: 19),
+            label: const Text('退出登录'),
+          ),
+        ],
       ),
     );
   }

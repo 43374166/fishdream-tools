@@ -7,6 +7,8 @@ import 'package:multi_ai_platform/core/theme/theme_store.dart';
 import 'package:multi_ai_platform/core/user/user_store.dart';
 import 'package:multi_ai_platform/core/widgets/segment_bar.dart';
 import 'package:multi_ai_platform/features/profile/profile_screen.dart';
+import 'package:multi_ai_platform/features/scanner/scan_login_confirm_screen.dart';
+import 'package:multi_ai_platform/features/scanner/scanner_qr_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -118,11 +120,67 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('扫码'), findsOneWidget);
+    expect(find.text('设置'), findsOneWidget);
     expect(find.byTooltip('退出登录'), findsOneWidget);
+
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    expect(find.text('主题与外观'), findsWidgets);
+    expect(find.text('账号与安全'), findsOneWidget);
+    expect(find.text('退出登录'), findsWidgets);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('账号'));
     await tester.pumpAndSettle();
     expect(find.text('退出登录'), findsOneWidget);
     expect(find.byTooltip('退出登录'), findsOneWidget);
+  });
+
+  test('extracts QR login session from deep links and raw ids', () {
+    final raw = 'a' * 32;
+    expect(extractQrSessionId(raw), raw);
+    expect(
+      extractQrSessionId('https://tools.fishdream.xyz/auth/login?session=$raw'),
+      raw,
+    );
+    expect(
+      extractQrSessionId('https://tools.fishdream.xyz/#/login?sessionId=$raw'),
+      raw,
+    );
+    expect(
+      extractQrSessionId('https://tools.fishdream.xyz/no-session'),
+      isNull,
+    );
+    expect(extractQrSessionId('not-a-qr-code'), isNull);
+  });
+
+  testWidgets('scan confirmation page is a dedicated safety checkpoint', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(
+          brightness: Brightness.dark,
+          palette: appPalettes.first,
+          radiusStyle: AppRadiusStyle.soft,
+        ),
+        home: ScanLoginConfirmScreen(sessionId: 'a' * 32, accountName: '追光者'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('确认登录 Web 端？'), findsOneWidget);
+    expect(find.text('追光者'), findsOneWidget);
+    expect(find.text('确认登录'), findsWidgets);
+    expect(find.text('取消本次登录'), findsOneWidget);
+    expect(find.textContaining('必须由你'), findsNothing);
+    expect(find.textContaining('如果不是你本人操作'), findsOneWidget);
   });
 }
