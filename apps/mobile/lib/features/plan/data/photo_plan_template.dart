@@ -79,6 +79,11 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
       .toSet()
       .take(8)
       .toList();
+  final preferredFocals = input.focalLengths
+      .where((value) => value >= minFocalLength && value <= maxFocalLength)
+      .toSet()
+      .take(8)
+      .toList();
   final wardrobeHints = preferredWardrobe.isNotEmpty
       ? preferredWardrobe
       : const ['低饱和主色服装', '有材质细节的叠穿', '与场景呼应的简单配饰'];
@@ -251,13 +256,17 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
       }
       var shotSize = pattern.$1;
       var angle = pattern.$2;
-      var focalLength = pattern.$3;
+      var focalLength = preferredFocals.isEmpty
+          ? pattern.$3
+          : preferredFocals[(sequence - 1) % preferredFocals.length];
       if (sequence - 1 < preferredAngles.length) {
         final preference = preferredAngles[sequence - 1];
         angle = preference;
         if (shotSizes.contains(preference)) {
           shotSize = preference;
-          focalLength = _focalForShotSize(shotSize);
+          if (preferredFocals.isEmpty) {
+            focalLength = _focalForShotSize(shotSize);
+          }
         }
       }
       shots.add(

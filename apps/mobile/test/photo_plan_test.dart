@@ -200,6 +200,57 @@ void main() {
         startsWith('https://tools.fishdream.xyz:10443/uploads/'),
       );
     });
+
+    test('custom focal lengths are preserved within the supported range', () {
+      final project = createLocalPhotoTemplate(sampleInput());
+      final custom = project.copyWith(
+        shots: [
+          project.shots.first.copyWith(focalLength: 40),
+          ...project.shots.skip(1),
+        ],
+      );
+      expect(custom.normalized().shots.first.focalLength, 40);
+
+      final tooWide = project.copyWith(
+        shots: [
+          project.shots.first.copyWith(focalLength: 2000),
+          ...project.shots.skip(1),
+        ],
+      );
+      expect(tooWide.normalized().shots.first.focalLength, 50);
+    });
+
+    test('generation only uses the focal lengths supplied by the user', () {
+      final base = sampleInput();
+      final input = PhotoGenerateInput(
+        topic: base.topic,
+        weather: base.weather,
+        timePeriod: base.timePeriod,
+        characters: base.characters,
+        peopleCount: base.peopleCount,
+        duration: base.duration,
+        scenePreference: base.scenePreference,
+        mood: base.mood,
+        theme: base.theme,
+        wardrobe: base.wardrobe,
+        props: base.props,
+        actions: base.actions,
+        angles: const ['特写', '全景'],
+        focalLengths: const [28, 40, 70],
+      );
+      final project = createLocalPhotoTemplate(input);
+
+      expect(
+        project.shots.take(4).map((shot) => shot.focalLength),
+        orderedEquals([28, 40, 70, 28]),
+      );
+      expect(
+        project.shots.every(
+          (shot) => const [28, 40, 70].contains(shot.focalLength),
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('Photo plan offline store', () {
@@ -312,9 +363,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('现场逐镜拍摄'), findsOneWidget);
-    expect(find.text('模特摆姿'), findsOneWidget);
-    expect(find.text('摄影师拍摄'), findsOneWidget);
-    expect(find.text('完成本镜'), findsOneWidget);
+    expect(find.text('模特摆姿'), findsNWidgets(9));
+    expect(find.text('摄影师怎么拍'), findsNWidgets(9));
+    expect(find.text('完成本镜'), findsNWidgets(9));
   });
 
   testWidgets('shot editor exposes example upload and focused instructions', (
@@ -373,6 +424,20 @@ void main() {
     await tester.tap(existing);
     await tester.pump();
     expect(find.text('更换例图'), findsOneWidget);
+
+    final customFocalChip = find.text('自定义焦段');
+    await tester.ensureVisible(customFocalChip);
+    await tester.tap(customFocalChip);
+    await tester.pump();
+    final focalInput = find.byKey(const ValueKey('custom-focal-input'));
+    await tester.ensureVisible(focalInput);
+    await tester.enterText(focalInput, '2000');
+    await tester.pump();
+    expect(find.text('请输入 8–1200mm 之间的焦段'), findsOneWidget);
+    await tester.enterText(focalInput, '40');
+    await tester.pump();
+    expect(find.text('请输入 8–1200mm 之间的焦段'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -425,20 +490,42 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('现场逐镜拍摄'), findsOneWidget);
-      expect(find.text('模特摆姿'), findsOneWidget);
-      expect(find.text('摄影师拍摄'), findsOneWidget);
-      expect(find.text('完成本镜'), findsOneWidget);
-      expect(find.textContaining('动作类型 ·'), findsOneWidget);
-      expect(find.textContaining('故事 ·'), findsOneWidget);
+      expect(find.text('按故事顺序 · 上下滑动查看下一个动作'), findsOneWidget);
+      expect(find.byType(PageView), findsNothing);
+      expect(find.text('模特摆姿'), findsNWidgets(9));
+      expect(find.text('摄影师怎么拍'), findsNWidgets(9));
+      expect(find.text('完成本镜'), findsNWidgets(9));
+      expect(find.textContaining('动作类型 ·'), findsNWidgets(9));
+      expect(find.textContaining('故事 ·'), findsNWidgets(3));
+      expect(find.text('动作 01 / 09'), findsOneWidget);
+      expect(find.text('下一个动作 ↓'), findsNWidgets(6));
+      expect(find.text('进入下一场故事 ↓'), findsNWidgets(2));
+      expect(
+        tester
+            .widgetList<PhotoReferenceVisual>(find.byType(PhotoReferenceVisual))
+            .every((visual) => visual.fit == BoxFit.contain),
+        isTrue,
+      );
 
-      await tester.tap(find.text('完成本镜'));
+      final firstCard = find.byKey(const ValueKey('sh_01'));
+      final completeButton = find.descendant(
+        of: firstCard,
+        matching: find.text('完成本镜'),
+      );
+      await tester.ensureVisible(completeButton);
+      await tester.tap(completeButton);
       await tester.pump();
-      expect(find.text('已完成 · 点击撤销'), findsOneWidget);
+      expect(
+        find.descendant(of: firstCard, matching: find.text('已完成 · 点击撤销')),
+        findsOneWidget,
+      );
       expect(find.text('1/9 已完成'), findsOneWidget);
 
-      await tester.drag(find.byType(PageView), const Offset(-360, 0));
+      final secondLabel = find.text('动作 02 / 09');
+      await tester.ensureVisible(secondLabel);
       await tester.pumpAndSettle();
-      expect(find.textContaining('第 2 / 9 镜'), findsOneWidget);
+      expect(secondLabel, findsOneWidget);
+      expect(tester.getCenter(secondLabel).dy, inInclusiveRange(0, 844));
       expect(tester.takeException(), isNull);
     },
   );
@@ -541,13 +628,25 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.enterText(find.byType(TextField).first, '城市雨夜重逢');
+    final focalInput = find.byKey(
+      const ValueKey('generate-custom-focal-input'),
+    );
+    await tester.ensureVisible(focalInput);
+    await tester.enterText(focalInput, '40');
+    await tester.pump();
     final submit = find.widgetWithText(FilledButton, '生成拍摄策划');
     await tester.ensureVisible(submit);
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -140),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
     expect(submitted?.topic, '城市雨夜重逢');
     expect(submitted?.season, currentSeason());
     expect(submitted?.peopleCount, 1);
+    expect(submitted?.focalLengths, contains(40));
   });
 }

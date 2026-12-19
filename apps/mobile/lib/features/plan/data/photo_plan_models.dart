@@ -536,7 +536,9 @@ class PhotoProjectDoc {
       emotion: shot.emotion.trim().isEmpty ? '安静观察' : shot.emotion,
       shotSize: shotSizes.contains(shot.shotSize) ? shot.shotSize : '中景',
       angle: shot.angle.trim().isEmpty ? '平视' : shot.angle,
-      focalLength: focalLengths.contains(shot.focalLength)
+      focalLength:
+          shot.focalLength >= minFocalLength &&
+              shot.focalLength <= maxFocalLength
           ? shot.focalLength
           : 50,
       pose: shot.pose.trim().isEmpty ? 'basic_stand' : shot.pose,
@@ -618,6 +620,7 @@ class PhotoGenerateInput {
     this.props = '',
     this.actions = const [],
     this.angles = const [],
+    this.focalLengths = const [],
   }) : season = season ?? currentSeason();
 
   final String topic;
@@ -634,6 +637,7 @@ class PhotoGenerateInput {
   final String props;
   final List<String> actions;
   final List<String> angles;
+  final List<int> focalLengths;
 
   Map<String, dynamic> toJson() => {
     'topic': topic.trim(),
@@ -650,6 +654,7 @@ class PhotoGenerateInput {
     'props': props.trim(),
     'actions': actions,
     'angles': angles,
+    'focalLengths': focalLengths,
   };
 }
 

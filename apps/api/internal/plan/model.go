@@ -85,8 +85,13 @@ var allowedShotSizes = map[ShotSize]struct{}{
 	ShotSizeWide: {}, ShotSizeFull: {}, ShotSizeMedium: {}, ShotSizeClose: {}, ShotSizeDetail: {},
 }
 
-var allowedFocalLengths = map[FocalLength]struct{}{
-	24: {}, 35: {}, 50: {}, 85: {}, 135: {},
+const (
+	minFocalLength FocalLength = 8
+	maxFocalLength FocalLength = 1200
+)
+
+func validFocalLength(value FocalLength) bool {
+	return value >= minFocalLength && value <= maxFocalLength
 }
 
 type Role struct {
@@ -180,6 +185,7 @@ type GenerateRequest struct {
 	Props           string           `json:"props"`
 	Actions         []string         `json:"actions"`
 	Angles          []string         `json:"angles"`
+	FocalLengths    []int            `json:"focalLengths"`
 }
 
 type Usage struct {

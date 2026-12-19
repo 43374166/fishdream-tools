@@ -59,6 +59,25 @@ func normalizeGender(value string) string {
 	return value
 }
 
+func normalizeFocalPreferences(values []int) []int {
+	result := make([]int, 0, minInt(len(values), 8))
+	seen := make(map[int]struct{}, len(values))
+	for _, value := range values {
+		if !validFocalLength(FocalLength(value)) {
+			continue
+		}
+		if _, exists := seen[value]; exists {
+			continue
+		}
+		seen[value] = struct{}{}
+		result = append(result, value)
+		if len(result) >= 8 {
+			break
+		}
+	}
+	return result
+}
+
 func sceneTimeSlots(period string) []string {
 	switch strings.TrimSpace(period) {
 	case "清晨":

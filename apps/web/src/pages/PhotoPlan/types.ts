@@ -2,7 +2,7 @@ import type { CharacterInput } from '@/common/planConditions';
 
 export type ShotSize = '远景' | '全景' | '中景' | '近景' | '特写';
 export type Angle = string;
-export type FocalLength = 24 | 35 | 50 | 85 | 135;
+export type FocalLength = number;
 
 export type ShotSizeValue = ShotSize;
 export type AngleValue = Angle;
@@ -96,6 +96,8 @@ export interface GenerateInput {
   actions?: string[];
   /** 拍摄角度偏好：俯拍/仰拍/侧拍/远景/中景/近景/特写等或自定义角度 */
   angles?: string[];
+  /** 用户实际拥有的镜头焦段（mm）；为空时使用默认搭配 */
+  focalLengths?: number[];
 }
 
 export interface Quota {

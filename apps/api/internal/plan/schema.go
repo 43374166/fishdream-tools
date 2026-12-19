@@ -175,8 +175,8 @@ func validateGenerated(doc *ProjectDoc) error {
 		if shot.Angle == "" {
 			return invalidf("镜头「%s」缺少拍摄角度", shot.ID)
 		}
-		if _, ok := allowedFocalLengths[shot.FocalLength]; !ok {
-			return invalidf("镜头「%s」的焦段不在枚举内", shot.ID)
+		if !validFocalLength(shot.FocalLength) {
+			return invalidf("镜头「%s」的焦段必须在 8 到 1200mm 之间", shot.ID)
 		}
 		if shot.Count < 2 || shot.Count > 5 {
 			return invalidf("镜头「%s」的张数必须在 2 到 5 之间", shot.ID)
@@ -396,8 +396,8 @@ func sanitizeShots(
 		if shot.Angle == "" {
 			return nil, invalidf("第 %d 个镜头缺少拍摄角度", index+1)
 		}
-		if _, ok := allowedFocalLengths[shot.FocalLength]; !ok {
-			return nil, invalidf("第 %d 个镜头的焦段不在枚举内", index+1)
+		if !validFocalLength(shot.FocalLength) {
+			return nil, invalidf("第 %d 个镜头的焦段必须在 8 到 1200mm 之间", index+1)
 		}
 		if shot.Count < 2 || shot.Count > 5 {
 			return nil, invalidf("第 %d 个镜头的张数必须在 2 到 5 之间", index+1)

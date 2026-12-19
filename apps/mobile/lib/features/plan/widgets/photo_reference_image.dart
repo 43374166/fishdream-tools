@@ -28,6 +28,7 @@ class PhotoReferenceVisual extends StatelessWidget {
     this.dense = false,
     this.showAddHint = false,
     this.cacheWidth,
+    this.fit = BoxFit.cover,
   });
 
   final PhotoAsset? asset;
@@ -38,6 +39,7 @@ class PhotoReferenceVisual extends StatelessWidget {
   final bool dense;
   final bool showAddHint;
   final int? cacheWidth;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -55,9 +57,10 @@ class PhotoReferenceVisual extends StatelessWidget {
         showAddHint: showAddHint,
       );
     }
-    return Image.network(
+    final image = Image.network(
       url,
-      fit: BoxFit.cover,
+      fit: fit,
+      alignment: Alignment.center,
       filterQuality: FilterQuality.medium,
       cacheWidth: cacheWidth ?? (dense ? 420 : 1200),
       loadingBuilder: (context, child, progress) {
@@ -81,6 +84,10 @@ class PhotoReferenceVisual extends StatelessWidget {
         showAddHint: showAddHint,
       ),
     );
+    if (fit == BoxFit.contain) {
+      return ColoredBox(color: const Color(0xFF0D1016), child: image);
+    }
+    return image;
   }
 }
 

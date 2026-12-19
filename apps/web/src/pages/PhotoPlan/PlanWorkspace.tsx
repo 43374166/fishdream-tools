@@ -167,7 +167,9 @@ const PlanWorkspace: React.FC<Props> = ({
   const [baseProject, setBaseProject] = useState<ProjectDoc>(initialBaseDoc);
   const [revision, setRevision] = useState(initialRevision);
   const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
-  const [view, setView] = useState<WorkspaceView>('script');
+  const [view, setView] = useState<WorkspaceView>(
+    permission === 'owner' ? 'script' : 'storyboard'
+  );
   const [syncState, setSyncState] = useState<SyncState>(
     initialDirty ? (navigator.onLine ? 'dirty' : 'offline') : 'synced'
   );
@@ -990,6 +992,7 @@ const PlanWorkspace: React.FC<Props> = ({
           <StoryboardView
             project={project}
             onEditShot={editable ? openEditShot : undefined}
+            narrative={permission !== 'owner'}
           />
         )}
         {view === 'field' && (

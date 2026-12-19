@@ -9,7 +9,12 @@ import {
   inferMovement,
   isBasicMovement,
 } from './actionLibrary';
-import { normalizeProjectDoc, SHOT_SIZES } from './schema';
+import {
+  MAX_FOCAL_LENGTH,
+  MIN_FOCAL_LENGTH,
+  normalizeProjectDoc,
+  SHOT_SIZES,
+} from './schema';
 import type {
   Angle,
   FocalLength,
@@ -122,6 +127,18 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
         .filter(Boolean)
     )
   ).slice(0, 8);
+  const preferredFocals = Array.from(
+    new Set(
+      (input.focalLengths || [])
+        .map((value) => Number(value))
+        .filter(
+          (value) =>
+            Number.isInteger(value) &&
+            value >= MIN_FOCAL_LENGTH &&
+            value <= MAX_FOCAL_LENGTH
+        )
+    )
+  ).slice(0, 8);
   const wardrobeHints = preferredWardrobe.length
     ? preferredWardrobe
     : ['低饱和主色服装', '有材质细节的叠穿', '与场景呼应的简单配饰'];
@@ -170,7 +187,9 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
       const action = getAction(pattern.pose);
       let shotSize = pattern.shotSize;
       let angle = pattern.angle;
-      let focalLength = pattern.focalLength;
+      let focalLength = preferredFocals.length
+        ? preferredFocals[(sequence - 1) % preferredFocals.length]
+        : pattern.focalLength;
       let pose = action?.id || pattern.pose;
       let movement = inferMovement(pose);
       let actionText = `${action?.name || '自然动作'}：${action?.keyPoints || ''}`;
@@ -203,7 +222,9 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
         angle = preferredAngle;
         if ((SHOT_SIZES as readonly string[]).includes(preferredAngle)) {
           shotSize = preferredAngle as ShotSize;
-          focalLength = focalLengthForShotSize(shotSize);
+          if (!preferredFocals.length) {
+            focalLength = focalLengthForShotSize(shotSize);
+          }
         }
       }
 

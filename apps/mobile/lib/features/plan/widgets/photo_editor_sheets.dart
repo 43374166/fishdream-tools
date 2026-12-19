@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/api/api_client.dart';
@@ -403,6 +402,8 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
   late String _shotSize;
   late String _angle;
   late int _focalLength;
+  late final TextEditingController _focalLengthInput;
+  bool _customFocal = false;
   late String _pose;
   late String _movement;
   late int _count;
@@ -430,7 +431,12 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
     _roleId = initial?.roleId ?? defaultRole.id;
     _shotSize = initial?.shotSize ?? '中景';
     _angle = initial?.angle ?? '平视';
-    _focalLength = initial?.focalLength ?? 50;
+    _focalLength = (initial?.focalLength ?? 50).clamp(
+      minFocalLength,
+      maxFocalLength,
+    );
+    _customFocal = !focalLengths.contains(_focalLength);
+    _focalLengthInput = TextEditingController(text: '$_focalLength');
     _pose = initial?.pose ?? 'look_back_shoulder';
     _assets = {...widget.assets};
     final initialReference = initial?.referenceAssetId;
@@ -463,6 +469,7 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
     _emotion.dispose();
     _action.dispose();
     _note.dispose();
+    _focalLengthInput.dispose();
     super.dispose();
   }
 
@@ -545,6 +552,19 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
   void _save() {
     final emotion = _emotion.text.trim();
     final action = _action.text.trim();
+    var focalLength = _focalLength;
+    if (_customFocal) {
+      final parsed = int.tryParse(_focalLengthInput.text.trim());
+      if (parsed == null ||
+          parsed < minFocalLength ||
+          parsed > maxFocalLength) {
+        setState(
+          () => _error = '请输入 $minFocalLength–${maxFocalLength}mm 之间的镜头焦段',
+        );
+        return;
+      }
+      focalLength = parsed;
+    }
     if (emotion.isEmpty) {
       setState(() => _error = '请填写镜头表情或情绪');
       return;
@@ -562,7 +582,7 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
       emotion: emotion.length > 100 ? emotion.substring(0, 100) : emotion,
       shotSize: _shotSize,
       angle: _angle,
-      focalLength: _focalLength,
+      focalLength: focalLength,
       pose: _pose,
       movement: _movement,
       action: action.length > 300 ? action.substring(0, 300) : action,
@@ -587,6 +607,13 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
     final angles = anglePresets.contains(_angle)
         ? anglePresets
         : [_angle, ...anglePresets];
+    final customFocalValue = int.tryParse(_focalLengthInput.text.trim());
+    final customFocalInvalid =
+        _customFocal &&
+        _focalLengthInput.text.trim().isNotEmpty &&
+        (customFocalValue == null ||
+            customFocalValue < minFocalLength ||
+            customFocalValue > maxFocalLength);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       child: Column(
@@ -919,35 +946,70 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
+          _DropdownField<String>(
+            label: '拍摄角度',
+            value: _angle,
+            items: [
+              for (final angle in angles)
+                DropdownMenuItem(value: angle, child: Text(angle)),
+            ],
+            onChanged: (value) => setState(() => _angle = value!),
+          ),
+          const SizedBox(height: 13),
+          const _FieldLabel('镜头焦段'),
+          const SizedBox(height: 7),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
             children: [
-              Expanded(
-                child: _DropdownField<String>(
-                  label: '拍摄角度',
-                  value: _angle,
-                  items: [
-                    for (final angle in angles)
-                      DropdownMenuItem(value: angle, child: Text(angle)),
-                  ],
-                  onChanged: (value) => setState(() => _angle = value!),
+              for (final focal in focalLengths)
+                ChoiceChip(
+                  label: Text('$focal mm'),
+                  selected: !_customFocal && _focalLength == focal,
+                  onSelected: (_) => setState(() {
+                    _customFocal = false;
+                    _focalLength = focal;
+                    _focalLengthInput.text = '$focal';
+                  }),
                 ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: _DropdownField<int>(
-                  label: '焦段',
-                  value: focalLengths.contains(_focalLength)
-                      ? _focalLength
-                      : 50,
-                  items: [
-                    for (final focal in focalLengths)
-                      DropdownMenuItem(value: focal, child: Text('$focal mm')),
-                  ],
-                  onChanged: (value) => setState(() => _focalLength = value!),
-                ),
+              ChoiceChip(
+                label: const Text('自定义焦段'),
+                selected: _customFocal,
+                onSelected: (_) => setState(() {
+                  _customFocal = true;
+                  _focalLengthInput.text = '$_focalLength';
+                  _focalLengthInput.selection = TextSelection.collapsed(
+                    offset: _focalLengthInput.text.length,
+                  );
+                }),
               ),
             ],
           ),
+          if (_customFocal) ...[
+            const SizedBox(height: 9),
+            TextField(
+              key: const ValueKey('custom-focal-input'),
+              controller: _focalLengthInput,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              maxLength: 4,
+              decoration: InputDecoration(
+                labelText: '输入你实际拥有的焦段',
+                hintText: '例如 28、40、70',
+                helperText: '支持 $minFocalLength–${maxFocalLength}mm',
+                errorText: customFocalInvalid
+                    ? '请输入 $minFocalLength–${maxFocalLength}mm 之间的焦段'
+                    : null,
+                counterText: '',
+                prefixIcon: const Icon(Icons.camera_outlined),
+                suffixText: 'mm',
+              ),
+              onChanged: (value) => setState(() {
+                final parsed = int.tryParse(value);
+                if (parsed != null) _focalLength = parsed;
+              }),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _note,

@@ -65,6 +65,7 @@ func normalizeGenerateRequest(req GenerateRequest) (GenerateRequest, error) {
 	req.Props = clipRunes(req.Props, 400)
 	req.Actions = normalizeStringList(req.Actions, 8, maxMovementRunes)
 	req.Angles = normalizeStringList(req.Angles, 8, maxAngleRunes)
+	req.FocalLengths = normalizeFocalPreferences(req.FocalLengths)
 	return req, nil
 }
 
@@ -277,6 +278,8 @@ func (s *Service) generateWithAI(
 1. 必须优先采纳用户填写在 requestedActions / requestedAngles 中的动作与拍摄角度偏好，每个选中项至少出现在一个镜头中。
 2. angle 不限于固定枚举，可以直接使用用户填写的自定义拍摄角度。
 3. 自定义动作使用 pose=custom_action，并将自定义动作文本写入 movement；基础动作使用对应动作库 id，并在 movement 写入：站、蹲、坐、躺、趴、走、跑、跳。`
+	stageTwoSystemPrompt += `
+4. 如果 requestedFocalLengths 非空，所有镜头的 focalLength 必须从 requestedFocalLengths 中选择，不得生成用户没有的焦段；为空时才可使用常用焦段 24、35、50、85、135。`
 	var shotsOK bool
 	for attempt := 0; attempt < 2; attempt++ {
 		userPrompt := stageTwoPrompt

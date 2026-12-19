@@ -13,6 +13,8 @@ const List<String> timePeriodPresets = ['清晨', '上午', '午后', '傍晚', 
 const List<String> genderOptions = ['女', '男', '其他', '未指定'];
 const List<String> shotSizes = ['远景', '全景', '中景', '近景', '特写'];
 const List<int> focalLengths = [24, 35, 50, 85, 135];
+const int minFocalLength = 8;
+const int maxFocalLength = 1200;
 const List<String> anglePresets = [
   '俯拍',
   '仰拍',

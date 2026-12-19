@@ -10,7 +10,13 @@ import {
 } from './api';
 import { BASIC_MOVEMENTS } from './actionLibrary';
 import { createLocalTemplate } from './template';
-import { ANGLE_PRESETS, validateProjectDoc } from './schema';
+import {
+  ANGLE_PRESETS,
+  FOCAL_LENGTHS,
+  MAX_FOCAL_LENGTH,
+  MIN_FOCAL_LENGTH,
+  validateProjectDoc,
+} from './schema';
 import {
   GENDER_OPTIONS,
   TIME_PERIOD_PRESETS,
@@ -69,6 +75,7 @@ function createInitialForm(): GenerateInput {
     props: '',
     actions: [],
     angles: [],
+    focalLengths: [],
   };
 }
 
@@ -119,6 +126,7 @@ const PhotoPlanPage: React.FC = () => {
   const [lastSnapshotAvailable, setLastSnapshotAvailable] = useState(false);
   const [customActionInput, setCustomActionInput] = useState('');
   const [customAngleInput, setCustomAngleInput] = useState('');
+  const [customFocalInput, setCustomFocalInput] = useState('');
 
   const refreshList = useCallback(async () => {
     try {
@@ -407,11 +415,15 @@ const PhotoPlanPage: React.FC = () => {
 
   const selectedActions = form.actions || [];
   const selectedAngles = form.angles || [];
+  const selectedFocals = form.focalLengths || [];
   const customActions = selectedActions.filter(
     (value) => !(BASIC_MOVEMENTS as readonly string[]).includes(value)
   );
   const customAngles = selectedAngles.filter(
     (value) => !ANGLE_PRESETS.some((preset) => preset.value === value)
+  );
+  const customFocals = selectedFocals.filter(
+    (value) => !(FOCAL_LENGTHS as readonly number[]).includes(value)
   );
 
   const toggleActionPreference = (value: string) => {
@@ -480,6 +492,46 @@ const PhotoPlanPage: React.FC = () => {
       patchForm('angles', [...selectedAngles, raw]);
       setCustomAngleInput('');
     }
+  };
+
+  const toggleFocalPreference = (value: number) => {
+    const exists = selectedFocals.includes(value);
+    if (!exists && selectedFocals.length >= 8) {
+      setError('可用焦段最多选择 8 项');
+      return;
+    }
+    setError('');
+    patchForm(
+      'focalLengths',
+      exists
+        ? selectedFocals.filter((item) => item !== value)
+        : [...selectedFocals, value]
+    );
+  };
+
+  const addCustomFocal = () => {
+    const value = Number(customFocalInput);
+    if (
+      !Number.isInteger(value) ||
+      value < MIN_FOCAL_LENGTH ||
+      value > MAX_FOCAL_LENGTH
+    ) {
+      setError(
+        `请输入 ${MIN_FOCAL_LENGTH}-${MAX_FOCAL_LENGTH}mm 之间的镜头焦段`
+      );
+      return;
+    }
+    if (selectedFocals.includes(value)) {
+      setCustomFocalInput('');
+      return;
+    }
+    if (selectedFocals.length >= 8) {
+      setError('可用焦段最多选择 8 项');
+      return;
+    }
+    setError('');
+    patchForm('focalLengths', [...selectedFocals, value]);
+    setCustomFocalInput('');
   };
 
   const quotaLabel = getPlanQuotaChipText(quota);
@@ -968,6 +1020,75 @@ const PhotoPlanPage: React.FC = () => {
                       onClick={() => toggleAnglePreference(value)}
                     >
                       {value}
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="pp-field pp-preference-field">
+              <span>
+                可用镜头焦段
+                <small>
+                  可选，最多 8 项；生成方案只会使用这些焦段，不选则使用默认焦段搭配
+                </small>
+              </span>
+              <div
+                className="pp-chip-group"
+                role="group"
+                aria-label="可用镜头焦段"
+              >
+                {FOCAL_LENGTHS.map((focal) => {
+                  const active = selectedFocals.includes(focal);
+                  return (
+                    <button
+                      key={focal}
+                      type="button"
+                      className={active ? 'is-active' : ''}
+                      aria-pressed={active}
+                      onClick={() => toggleFocalPreference(focal)}
+                    >
+                      {focal}mm
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="pp-custom-entry">
+                <input
+                  type="number"
+                  min={MIN_FOCAL_LENGTH}
+                  max={MAX_FOCAL_LENGTH}
+                  step={1}
+                  value={customFocalInput}
+                  onChange={(event) => setCustomFocalInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      addCustomFocal();
+                    }
+                  }}
+                  aria-label="自定义镜头焦段"
+                  placeholder={`输入你实际拥有的焦段，例如 28、40、70（${MIN_FOCAL_LENGTH}-${MAX_FOCAL_LENGTH}mm）`}
+                />
+                <button
+                  type="button"
+                  disabled={!customFocalInput.trim()}
+                  onClick={addCustomFocal}
+                >
+                  ＋ 添加
+                </button>
+              </div>
+              {customFocals.length > 0 ? (
+                <div className="pp-selected-customs" aria-label="已添加的自定义焦段">
+                  {customFocals.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      title="点击移除"
+                      onClick={() => toggleFocalPreference(value)}
+                    >
+                      {value}mm
                       <span aria-hidden="true">×</span>
                     </button>
                   ))}

@@ -64,6 +64,7 @@ func buildStageOneUserPrompt(req GenerateRequest) string {
 道具偏好：%s
 动作偏好：%s
 拍摄角度偏好：%s
+可用镜头焦段：%s
 
 补充要求：
 - 用户提供的角色设定必须按顺序写入 roles[].name 与 roles[].gender；姓名或性别留空时再根据主题补充。
@@ -119,25 +120,27 @@ func buildStageOneUserPrompt(req GenerateRequest) string {
 		fallbackText(req.Props, "由你根据故事节拍设计"),
 		preferenceSummary(req.Actions, "由你根据主题自由安排"),
 		preferenceSummary(req.Angles, "由你根据主题自由安排"),
+		fallbackText(focalPreferenceSummary(req.FocalLengths), "由你按景别使用常用焦段"),
 		req.Duration,
 	)
 }
 
 func buildStageTwoUserPrompt(skeleton storySkeleton, req GenerateRequest) (string, error) {
 	payload := map[string]any{
-		"title":            skeleton.Title,
-		"storyPremise":     skeleton.StoryPremise,
-		"season":           req.Season,
-		"weather":          req.Weather,
-		"timePeriod":       req.TimePeriod,
-		"characters":       req.Characters,
-		"mood":             skeleton.Mood,
-		"duration":         skeleton.Duration,
-		"lightPlan":        skeleton.LightPlan,
-		"roles":            skeleton.Roles,
-		"scenes":           skeleton.Scenes,
-		"requestedActions": req.Actions,
-		"requestedAngles":  req.Angles,
+		"title":                 skeleton.Title,
+		"storyPremise":          skeleton.StoryPremise,
+		"season":                req.Season,
+		"weather":               req.Weather,
+		"timePeriod":            req.TimePeriod,
+		"characters":            req.Characters,
+		"mood":                  skeleton.Mood,
+		"duration":              skeleton.Duration,
+		"lightPlan":             skeleton.LightPlan,
+		"roles":                 skeleton.Roles,
+		"scenes":                skeleton.Scenes,
+		"requestedActions":      req.Actions,
+		"requestedAngles":       req.Angles,
+		"requestedFocalLengths": req.FocalLengths,
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {
@@ -151,6 +154,12 @@ func buildStageTwoUserPrompt(skeleton storySkeleton, req GenerateRequest) (strin
 			preferenceSummary(req.Angles, "未指定"),
 		)
 	}
+	if len(req.FocalLengths) > 0 {
+		preferenceRule += fmt.Sprintf(
+			"\n用户可用焦段：%s。所有镜头的 focalLength 必须从这些焦段中选择，不得产生用户没有的焦段。\n",
+			focalPreferenceSummary(req.FocalLengths),
+		)
+	}
 	return "请基于以下故事骨架拆解全部场景的镜头，并严格输出 {\"shots\":[...]}：" + preferenceRule + "\n" + string(encoded), nil
 }
 
@@ -159,6 +168,17 @@ func preferenceSummary(values []string, fallback string) string {
 		return fallback
 	}
 	return strings.Join(values, "、")
+}
+
+func focalPreferenceSummary(values []int) string {
+	if len(values) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(values))
+	for _, value := range values {
+		parts = append(parts, fmt.Sprintf("%dmm", value))
+	}
+	return strings.Join(parts, "、")
 }
 
 func skeletonToDoc(skeleton storySkeleton, projectID string) ProjectDoc {

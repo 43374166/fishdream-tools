@@ -180,6 +180,48 @@ func TestTemplateUsesActionAndAnglePreferences(t *testing.T) {
 	}
 }
 
+func TestTemplateUsesRequestedFocalLengths(t *testing.T) {
+	req, err := normalizeGenerateRequest(GenerateRequest{
+		Topic:        "海边夏日",
+		Angles:       []string{"特写", "全景"},
+		FocalLengths: []int{28, 40, 40, 70, 2000, 4},
+	})
+	if err != nil {
+		t.Fatalf("normalize request: %v", err)
+	}
+	if len(req.FocalLengths) != 3 ||
+		req.FocalLengths[0] != 28 ||
+		req.FocalLengths[1] != 40 ||
+		req.FocalLengths[2] != 70 {
+		t.Fatalf("focal preferences not normalized: %v", req.FocalLengths)
+	}
+
+	doc := buildTemplateProject(req, "pp_test_focals")
+	if err := validateGenerated(&doc); err != nil {
+		t.Fatalf("template with custom focal lengths must pass schema: %v", err)
+	}
+	for index, shot := range doc.Shots {
+		want := FocalLength(req.FocalLengths[index%len(req.FocalLengths)])
+		if shot.FocalLength != want {
+			t.Fatalf("shot %s focal = %d, want %d", shot.ID, shot.FocalLength, want)
+		}
+	}
+
+	skeleton := buildTemplateSkeleton(req)
+	stageTwo, err := buildStageTwoUserPrompt(skeleton, req)
+	if err != nil {
+		t.Fatalf("build stage two prompt: %v", err)
+	}
+	for _, expected := range []string{
+		`"requestedFocalLengths":[28,40,70]`,
+		"28mm、40mm、70mm",
+	} {
+		if !strings.Contains(stageTwo, expected) {
+			t.Fatalf("stage two prompt missing %q:\n%s", expected, stageTwo)
+		}
+	}
+}
+
 func TestGenerationPromptsIncludeActionAndAnglePreferences(t *testing.T) {
 	req, err := normalizeGenerateRequest(GenerateRequest{
 		Topic:   "雨天情绪片",
@@ -206,11 +248,12 @@ func TestGenerationPromptsIncludeActionAndAnglePreferences(t *testing.T) {
 	}
 }
 
-func TestCustomActionAndAngleAreEditable(t *testing.T) {
+func TestCustomActionAngleAndFocalAreEditable(t *testing.T) {
 	doc := testTemplate(t)
 	doc.Shots[0].Pose = "custom_action"
 	doc.Shots[0].Movement = "趴在窗台看书"
 	doc.Shots[0].Angle = "低机位 45° 侧俯"
+	doc.Shots[0].FocalLength = 40
 	doc.Shots[0].Action = "双肘支撑窗台，身体放松，视线落在书页上。"
 
 	updated, err := sanitizeEditableDoc(doc, doc.ID, &doc, doc.Assets, true)
@@ -219,7 +262,8 @@ func TestCustomActionAndAngleAreEditable(t *testing.T) {
 	}
 	if updated.Shots[0].Pose != "custom_action" ||
 		updated.Shots[0].Movement != "趴在窗台看书" ||
-		updated.Shots[0].Angle != "低机位 45° 侧俯" {
+		updated.Shots[0].Angle != "低机位 45° 侧俯" ||
+		updated.Shots[0].FocalLength != 40 {
 		t.Fatalf("custom fields were not preserved: %+v", updated.Shots[0])
 	}
 
@@ -227,6 +271,12 @@ func TestCustomActionAndAngleAreEditable(t *testing.T) {
 	bad.Shots[0].Angle = " "
 	if _, err := sanitizeEditableDoc(bad, bad.ID, &bad, bad.Assets, true); err == nil {
 		t.Fatal("blank shooting angle must be rejected")
+	}
+
+	bad = cloneDoc(t, doc)
+	bad.Shots[0].FocalLength = 2000
+	if _, err := sanitizeEditableDoc(bad, bad.ID, &bad, bad.Assets, true); err == nil {
+		t.Fatal("out-of-range focal length must be rejected")
 	}
 }
 
@@ -285,9 +335,9 @@ func TestGeneratedSchemaRejectsInvalidAIOutput(t *testing.T) {
 			},
 		},
 		{
-			name: "focal outside enum",
+			name: "focal outside range",
 			mutate: func(doc *ProjectDoc) {
-				doc.Shots[0].FocalLength = 70
+				doc.Shots[0].FocalLength = 2000
 			},
 		},
 		{
@@ -573,11 +623,12 @@ func TestRequestOriginKeepsNonStandardPort(t *testing.T) {
 
 func TestNormalizeRequests(t *testing.T) {
 	req, err := normalizeGenerateRequest(GenerateRequest{
-		Topic:    "  海边的夏日  ",
-		Wardrobe: "  白衬衫、蓝色百褶裙  ",
-		Props:    "  透明雨伞、旧相机  ",
-		Actions:  []string{" 趴 ", "走", "趴", "", "趴在窗台看书"},
-		Angles:   []string{" 仰拍 ", "特写", "仰拍", "低机位 45° 侧俯"},
+		Topic:        "  海边的夏日  ",
+		Wardrobe:     "  白衬衫、蓝色百褶裙  ",
+		Props:        "  透明雨伞、旧相机  ",
+		Actions:      []string{" 趴 ", "走", "趴", "", "趴在窗台看书"},
+		Angles:       []string{" 仰拍 ", "特写", "仰拍", "低机位 45° 侧俯"},
+		FocalLengths: []int{28, 40, 40, 2000, 70, 4},
 	})
 	if err != nil {
 		t.Fatalf("normalize generate: %v", err)
@@ -589,6 +640,12 @@ func TestNormalizeRequests(t *testing.T) {
 	if strings.Join(req.Actions, "|") != "趴|走|趴在窗台看书" ||
 		strings.Join(req.Angles, "|") != "仰拍|特写|低机位 45° 侧俯" {
 		t.Fatalf("unexpected normalized preferences: actions=%v angles=%v", req.Actions, req.Angles)
+	}
+	if len(req.FocalLengths) != 3 ||
+		req.FocalLengths[0] != 28 ||
+		req.FocalLengths[1] != 40 ||
+		req.FocalLengths[2] != 70 {
+		t.Fatalf("unexpected normalized focal lengths: %v", req.FocalLengths)
 	}
 	if _, err := normalizeGenerateRequest(GenerateRequest{Topic: "a"}); err == nil {
 		t.Fatalf("too-short topic must fail")

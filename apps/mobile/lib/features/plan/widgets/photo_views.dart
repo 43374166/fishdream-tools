@@ -1199,26 +1199,6 @@ class PhotoFieldView extends StatefulWidget {
 }
 
 class _PhotoFieldViewState extends State<PhotoFieldView> {
-  final PageController _controller = PageController();
-  int _page = 0;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _goToPage(int target, int total) {
-    if (total <= 1) return;
-    final safeTarget = target.clamp(0, total - 1);
-    if (safeTarget == _page) return;
-    _controller.animateToPage(
-      safeTarget,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
   Future<void> _openReference(
     BuildContext context,
     PhotoShot shot,
@@ -1323,12 +1303,41 @@ class _PhotoFieldViewState extends State<PhotoFieldView> {
     }
     final completedCount = shots.where(isPhotoShotCompleted).length;
     final progress = completedCount / shots.length;
-    final safePage = _page.clamp(0, shots.length - 1);
-    final sceneMap = {for (final scene in project.scenes) scene.id: scene};
     final roleMap = {for (final role in project.roles) role.id: role};
-    final pageHeight = (MediaQuery.sizeOf(context).height - 250)
-        .clamp(540.0, 700.0)
-        .toDouble();
+    final sceneGroups =
+        <({PhotoScene scene, int sceneIndex, List<PhotoShot> shots})>[];
+    for (var i = 0; i < project.scenes.length; i++) {
+      final scene = project.scenes[i];
+      final sceneShots = shots
+          .where((shot) => shot.sceneId == scene.id)
+          .toList();
+      if (sceneShots.isEmpty) continue;
+      sceneGroups.add((scene: scene, sceneIndex: i + 1, shots: sceneShots));
+    }
+    final unmatched = shots
+        .where(
+          (shot) => !sceneGroups.any(
+            (group) => group.shots.any((item) => item.id == shot.id),
+          ),
+        )
+        .toList();
+    if (unmatched.isNotEmpty) {
+      sceneGroups.add((
+        scene: const PhotoScene(
+          id: '',
+          name: '其他动作',
+          location: '',
+          time: '',
+          weather: '',
+          light: '',
+          storyBeat: '',
+          shotIds: [],
+        ),
+        sceneIndex: project.scenes.length + 1,
+        shots: unmatched,
+      ));
+    }
+    final flatIndex = {for (var i = 0; i < shots.length; i++) shots[i].id: i};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1364,7 +1373,7 @@ class _PhotoFieldViewState extends State<PhotoFieldView> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '按故事顺序 · 一张图只看姿势、拍摄和是否完成',
+                          '按故事顺序 · 上下滑动查看下一个动作',
                           style: TextStyle(
                             color: scheme.onSurfaceVariant,
                             fontSize: 11,
@@ -1390,48 +1399,63 @@ class _PhotoFieldViewState extends State<PhotoFieldView> {
           ),
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: pageHeight,
-          child: PageView.builder(
-            controller: _controller,
-            physics: const BouncingScrollPhysics(),
-            onPageChanged: (value) => setState(() => _page = value),
-            itemCount: shots.length,
-            itemBuilder: (context, index) {
-              final shot = shots[index];
-              final scene = sceneMap[shot.sceneId];
-              final role = roleMap[shot.roleId];
-              final asset = shot.referenceAssetId == null
-                  ? null
-                  : project.assets[shot.referenceAssetId];
-              final sceneIndex = photoSceneIndex(project, shot.sceneId);
-              return _FieldStoryPage(
-                key: ValueKey(shot.id),
-                shot: shot,
-                index: index,
-                total: shots.length,
-                sceneIndex: sceneIndex + 1,
-                scene: scene,
-                role: role,
-                asset: asset,
-                palette: project.colorPalette,
-                onEdit: () => widget.onEditShot(shot),
-                onToggleDone: () =>
-                    widget.onCheckedChanged(shot, !isPhotoShotCompleted(shot)),
-                onOpenImage: () => _openReference(context, shot, asset),
-                onPrevious: index > 0
-                    ? () => _goToPage(index - 1, shots.length)
-                    : null,
-                onNext: index < shots.length - 1
-                    ? () => _goToPage(index + 1, shots.length)
-                    : null,
-              );
-            },
+        for (
+          var groupIndex = 0;
+          groupIndex < sceneGroups.length;
+          groupIndex++
+        ) ...[
+          if (groupIndex > 0) const SizedBox(height: 18),
+          _FieldSceneStoryCard(
+            scene: sceneGroups[groupIndex].scene,
+            sceneIndex: sceneGroups[groupIndex].sceneIndex,
           ),
-        ),
-        const SizedBox(height: 7),
+          const SizedBox(height: 10),
+          for (
+            var shotIndex = 0;
+            shotIndex < sceneGroups[groupIndex].shots.length;
+            shotIndex++
+          ) ...[
+            if (shotIndex > 0) const SizedBox(height: 12),
+            Builder(
+              builder: (context) {
+                final shot = sceneGroups[groupIndex].shots[shotIndex];
+                final position = flatIndex[shot.id] ?? 0;
+                final nextShot = position + 1 < shots.length
+                    ? shots[position + 1]
+                    : null;
+                final nextLabel = nextShot == null
+                    ? '故事结束'
+                    : nextShot.sceneId == shot.sceneId
+                    ? '下一个动作 ↓'
+                    : '进入下一场故事 ↓';
+                final asset = shot.referenceAssetId == null
+                    ? null
+                    : project.assets[shot.referenceAssetId];
+                return _FieldStoryPage(
+                  key: ValueKey(shot.id),
+                  shot: shot,
+                  index: position,
+                  total: shots.length,
+                  sceneIndex: sceneGroups[groupIndex].sceneIndex,
+                  scene: sceneGroups[groupIndex].scene,
+                  role: roleMap[shot.roleId],
+                  asset: asset,
+                  palette: project.colorPalette,
+                  nextLabel: nextLabel,
+                  onEdit: () => widget.onEditShot(shot),
+                  onToggleDone: () => widget.onCheckedChanged(
+                    shot,
+                    !isPhotoShotCompleted(shot),
+                  ),
+                  onOpenImage: () => _openReference(context, shot, asset),
+                );
+              },
+            ),
+          ],
+        ],
+        const SizedBox(height: 14),
         Text(
-          '第 ${safePage + 1} / ${shots.length} 镜 · 左右滑动切换',
+          '故事结束 · 共 ${shots.length} 个动作',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: scheme.onSurfaceVariant,
@@ -1440,6 +1464,83 @@ class _PhotoFieldViewState extends State<PhotoFieldView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FieldSceneStoryCard extends StatelessWidget {
+  const _FieldSceneStoryCard({required this.scene, required this.sceneIndex});
+
+  final PhotoScene scene;
+  final int sceneIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final storyBeat = scene.storyBeat.trim();
+    final meta = [
+      scene.location.trim(),
+      scene.time.trim(),
+      scene.weather.trim(),
+    ].where((item) => item.isNotEmpty).join(' · ');
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.primary.withValues(alpha: 0.2),
+            scheme.surface.withValues(alpha: 0.96),
+          ],
+        ),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.24)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _ImageChip(
+                label: 'STORY ${sceneIndex.toString().padLeft(2, '0')}',
+                icon: Icons.auto_stories_outlined,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  meta.isEmpty ? '第 $sceneIndex 场' : meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Text(
+            '第 $sceneIndex 场 · ${scene.name}',
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
+          ),
+          if (storyBeat.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _FieldStoryBeat(
+              sceneName: scene.name,
+              sceneIndex: sceneIndex,
+              text: storyBeat,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -1455,11 +1556,10 @@ class _FieldStoryPage extends StatelessWidget {
     required this.role,
     required this.asset,
     required this.palette,
+    required this.nextLabel,
     required this.onEdit,
     required this.onToggleDone,
     required this.onOpenImage,
-    required this.onPrevious,
-    required this.onNext,
   });
 
   final PhotoShot shot;
@@ -1470,19 +1570,16 @@ class _FieldStoryPage extends StatelessWidget {
   final PhotoRole? role;
   final PhotoAsset? asset;
   final List<String> palette;
+  final String nextLabel;
   final VoidCallback onEdit;
   final VoidCallback onToggleDone;
   final VoidCallback onOpenImage;
-  final VoidCallback? onPrevious;
-  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final completed = isPhotoShotCompleted(shot);
     final accent = photoPaletteColor(palette, index, scheme.primary);
-    final sceneShotNumber = index + 1;
-    final storyBeat = scene?.storyBeat.trim() ?? '';
     return Container(
       decoration: BoxDecoration(
         color: scheme.surface,
@@ -1505,220 +1602,182 @@ class _FieldStoryPage extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          Expanded(
-            flex: 5,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: asset == null ? onEdit : onOpenImage,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  PhotoReferenceVisual(
-                    asset: asset,
-                    pose: shot.pose,
-                    shotSize: shot.shotSize,
-                    angle: shot.angle,
-                    palette: palette,
-                    showAddHint: asset == null,
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.34),
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.7),
-                        ],
-                        stops: const [0, 0.42, 1],
-                      ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 12, 8, 0),
+            child: Row(
+              children: [
+                AppPill(
+                  label:
+                      '动作 ${(index + 1).toString().padLeft(2, '0')} / ${total.toString().padLeft(2, '0')}',
+                  color: accent,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    '第 $sceneIndex 场 · ${scene?.name ?? '当前场景'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  Positioned(
-                    top: 11,
-                    left: 11,
-                    child: Row(
-                      children: [
-                        _ImageChip(
-                          label:
-                              '${sceneShotNumber.toString().padLeft(2, '0')} / ${total.toString().padLeft(2, '0')}',
-                        ),
-                        const SizedBox(width: 6),
-                        _ImageChip(label: '第 $sceneIndex 场'),
-                      ],
+                ),
+                AppPill(
+                  label: completed ? '已完成' : '待完成',
+                  color: completed ? const Color(0xFF19A974) : scheme.primary,
+                ),
+                IconButton(
+                  tooltip: '编辑镜头',
+                  onPressed: onEdit,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 36,
+                  ),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Semantics(
+                  button: true,
+                  label: asset == null ? '添加镜头例图' : '查看完整镜头例图',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: asset == null ? onEdit : onOpenImage,
+                    child: PhotoReferenceVisual(
+                      asset: asset,
+                      pose: shot.pose,
+                      shotSize: shot.shotSize,
+                      angle: shot.angle,
+                      palette: palette,
+                      showAddHint: asset == null,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  Positioned(
-                    top: 9,
-                    right: 9,
-                    child: Row(
-                      children: [
-                        _ImageChip(
-                          label: completed ? '已完成' : '待完成',
-                          color: completed
-                              ? const Color(0xFF19A974)
-                              : Colors.black.withValues(alpha: 0.42),
-                          icon: completed
-                              ? Icons.check_circle_rounded
-                              : Icons.radio_button_unchecked_rounded,
-                        ),
-                        const SizedBox(width: 6),
-                        Material(
-                          color: Colors.black.withValues(alpha: 0.42),
-                          shape: const CircleBorder(),
-                          child: IconButton(
-                            tooltip: '编辑镜头',
-                            onPressed: onEdit,
-                            constraints: const BoxConstraints.tightFor(
-                              width: 34,
-                              height: 34,
-                            ),
-                            padding: EdgeInsets.zero,
-                            icon: const Icon(
-                              Icons.edit_outlined,
-                              size: 17,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: 11,
-                    right: 11,
-                    bottom: 11,
-                    child: Row(
-                      children: [
-                        _ImageChip(
-                          label: photoActionTypeLabel(shot),
-                          icon: Icons.accessibility_new_rounded,
-                        ),
-                        const Spacer(),
-                        _ImageChip(
-                          label:
-                              '${shot.focalLength}mm · ${shot.shotSize} · ${shot.angle}',
-                          icon: Icons.photo_camera_outlined,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-          Expanded(
-            flex: 6,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(15, 12, 15, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.person_outline_rounded,
-                        size: 16,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 5),
-                      Expanded(
-                        child: Text(
-                          role == null
-                              ? '出镜模特'
-                              : '${role!.name}${role!.gender.trim().isEmpty ? '' : ' · ${role!.gender}'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ),
-                      if (shot.emotion.trim().isNotEmpty)
-                        AppPill(
-                          label: shot.emotion.trim(),
-                          color: accent,
-                          icon: Icons.mood_outlined,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 9),
-                  _FieldInstructionCard(
-                    icon: Icons.accessibility_new_rounded,
-                    color: accent,
-                    label: '模特摆姿',
-                    title: photoActionName(shot.pose),
-                    meta: '动作类型 · ${photoActionTypeLabel(shot)}',
-                    body: photoPoseCue(shot),
-                    emphasized: true,
-                  ),
-                  const SizedBox(height: 8),
-                  _FieldInstructionCard(
-                    icon: Icons.photo_camera_outlined,
-                    color: const Color(0xFFF0713A),
-                    label: '摄影师拍摄',
-                    title:
-                        '${shot.shotSize} · ${shot.angle} · ${shot.focalLength}mm',
-                    meta: '建议连拍 ${shot.count} 张',
-                    body: photoCameraCue(shot),
-                  ),
-                  if (storyBeat.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _FieldStoryBeat(
-                      sceneName: scene?.name ?? '当前场景',
-                      sceneIndex: sceneIndex,
-                      text: storyBeat,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 12, 15, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.person_outline_rounded,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
                     ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        role == null
+                            ? '出镜模特'
+                            : '${role!.name}${role!.gender.trim().isEmpty ? '' : ' · ${role!.gender}'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                    if (shot.emotion.trim().isNotEmpty)
+                      AppPill(
+                        label: shot.emotion.trim(),
+                        color: accent,
+                        icon: Icons.mood_outlined,
+                      ),
                   ],
-                ],
-              ),
+                ),
+                const SizedBox(height: 9),
+                _FieldInstructionCard(
+                  icon: Icons.accessibility_new_rounded,
+                  color: accent,
+                  label: '模特摆姿',
+                  title: photoActionName(shot.pose),
+                  meta: '动作类型 · ${photoActionTypeLabel(shot)}',
+                  body: photoPoseCue(shot),
+                  emphasized: true,
+                ),
+                const SizedBox(height: 8),
+                _FieldInstructionCard(
+                  icon: Icons.photo_camera_outlined,
+                  color: const Color(0xFFF0713A),
+                  label: '摄影师怎么拍',
+                  title:
+                      '${shot.shotSize} · ${shot.angle} · ${shot.focalLength}mm',
+                  meta: '建议连拍 ${shot.count} 张',
+                  body: photoCameraCue(shot),
+                ),
+              ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
+            padding: const EdgeInsets.fromLTRB(13, 10, 13, 13),
             decoration: BoxDecoration(
               color: scheme.surface,
               border: Border(top: BorderSide(color: scheme.outlineVariant)),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                IconButton.outlined(
-                  tooltip: '上一镜',
-                  onPressed: onPrevious,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 19),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 49),
-                      backgroundColor: completed
-                          ? const Color(0xFF19A974)
-                          : null,
-                      foregroundColor: completed ? Colors.white : null,
-                    ),
-                    onPressed: onToggleDone,
-                    icon: Icon(
-                      completed
-                          ? Icons.check_circle_rounded
-                          : Icons.check_circle_outline_rounded,
-                      size: 20,
-                    ),
-                    label: Text(
-                      completed ? '已完成 · 点击撤销' : '完成本镜',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 49),
+                    backgroundColor: completed ? const Color(0xFF19A974) : null,
+                    foregroundColor: completed ? Colors.white : null,
+                  ),
+                  onPressed: onToggleDone,
+                  icon: Icon(
+                    completed
+                        ? Icons.check_circle_rounded
+                        : Icons.check_circle_outline_rounded,
+                    size: 20,
+                  ),
+                  label: Text(
+                    completed ? '已完成 · 点击撤销' : '完成本镜',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: '下一镜',
-                  onPressed: onNext,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      completed ? '本镜已完成' : '本镜未完成',
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      nextLabel,
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1730,15 +1789,10 @@ class _FieldStoryPage extends StatelessWidget {
 }
 
 class _ImageChip extends StatelessWidget {
-  const _ImageChip({
-    required this.label,
-    this.icon,
-    this.color = const Color(0x6B000000),
-  });
+  const _ImageChip({required this.label, this.icon});
 
   final String label;
   final IconData? icon;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -1746,7 +1800,7 @@ class _ImageChip extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 190),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: color,
+        color: const Color(0x6B000000),
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
       ),
@@ -1918,7 +1972,7 @@ class _FieldStoryBeat extends StatelessWidget {
             Expanded(
               child: Text(
                 '故事 · $text',
-                maxLines: 2,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: scheme.onSurfaceVariant,

@@ -12,7 +12,13 @@ import {
   isBasicMovement,
   type BasicMovement,
 } from '../actionLibrary';
-import { ANGLE_PRESETS, FOCAL_LENGTHS, SHOT_SIZES } from '../schema';
+import {
+  ANGLE_PRESETS,
+  FOCAL_LENGTHS,
+  MAX_FOCAL_LENGTH,
+  MIN_FOCAL_LENGTH,
+  SHOT_SIZES,
+} from '../schema';
 import type {
   FocalLength,
   ProjectDoc,
@@ -61,6 +67,7 @@ const ShotEditorModal: React.FC<Props> = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [referenceError, setReferenceError] = useState('');
   const [angleCustom, setAngleCustom] = useState(false);
+  const [focalCustom, setFocalCustom] = useState(false);
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
@@ -70,6 +77,12 @@ const ShotEditorModal: React.FC<Props> = ({
       Boolean(
         nextDraft &&
           !ANGLE_PRESETS.some((preset) => preset.value === nextDraft.angle)
+      )
+    );
+    setFocalCustom(
+      Boolean(
+        nextDraft &&
+          !(FOCAL_LENGTHS as readonly number[]).includes(nextDraft.focalLength)
       )
     );
     setFormError('');
@@ -197,6 +210,20 @@ const ShotEditorModal: React.FC<Props> = ({
     }
   };
 
+  const selectFocal = (value: number) => {
+    setFocalCustom(false);
+    setFormError('');
+    patch('focalLength', value as FocalLength);
+  };
+
+  const enableCustomFocal = () => {
+    setFormError('');
+    setFocalCustom(true);
+    if ((FOCAL_LENGTHS as readonly number[]).includes(draft.focalLength)) {
+      patch('focalLength', 0 as FocalLength);
+    }
+  };
+
   const selectRole = (roleId: string) => {
     const role = project.roles.find((item) => item.id === roleId);
     setDraft((current) =>
@@ -246,11 +273,26 @@ const ShotEditorModal: React.FC<Props> = ({
       setFormError('请输入自定义拍摄角度');
       return;
     }
+    if (
+      !Number.isFinite(Number(draft.focalLength)) ||
+      draft.focalLength < MIN_FOCAL_LENGTH ||
+      draft.focalLength > MAX_FOCAL_LENGTH
+    ) {
+      setFormError(
+        `请输入 ${MIN_FOCAL_LENGTH}-${MAX_FOCAL_LENGTH}mm 之间的镜头焦段`
+      );
+      return;
+    }
     const count = Math.max(2, Math.min(5, Math.trunc(draft.count || 2)));
     const doneCount = Math.max(0, Math.min(count, Math.trunc(draft.doneCount || 0)));
     const movement = draft.movement.trim() || inferMovement(draft.pose);
+    const focalLength = Math.max(
+      MIN_FOCAL_LENGTH,
+      Math.min(MAX_FOCAL_LENGTH, Math.trunc(draft.focalLength))
+    );
     onSubmit({
       ...draft,
+      focalLength: focalLength as FocalLength,
       emotion: draft.emotion.trim() || '沉浸在故事节拍里',
       angle: draft.angle.trim() || '平视',
       movement,
@@ -331,7 +373,7 @@ const ShotEditorModal: React.FC<Props> = ({
               </datalist>
             </label>
 
-            <div className="pp-form-row pp-form-row--3">
+            <div className="pp-form-row pp-form-row--2">
               <label className="pp-field">
                 <span>景别</span>
                 <select
@@ -340,19 +382,6 @@ const ShotEditorModal: React.FC<Props> = ({
                 >
                   {SHOT_SIZES.map((value) => (
                     <option key={value} value={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="pp-field">
-                <span>焦段</span>
-                <select
-                  value={draft.focalLength}
-                  onChange={(event) =>
-                    patch('focalLength', Number(event.target.value) as FocalLength)
-                  }
-                >
-                  {FOCAL_LENGTHS.map((value) => (
-                    <option key={value} value={value}>{value}mm</option>
                   ))}
                 </select>
               </label>
@@ -367,6 +396,52 @@ const ShotEditorModal: React.FC<Props> = ({
                   ))}
                 </select>
               </label>
+            </div>
+
+            <div className="pp-field pp-choice-field">
+              <span>
+                镜头焦段
+                <small>选择常用焦段，或输入你实际拥有的镜头焦段</small>
+              </span>
+              <div
+                className="pp-chip-group"
+                role="group"
+                aria-label="镜头焦段"
+              >
+                {FOCAL_LENGTHS.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={!focalCustom && draft.focalLength === value ? 'is-active' : ''}
+                    aria-pressed={!focalCustom && draft.focalLength === value}
+                    onClick={() => selectFocal(value)}
+                  >
+                    {value}mm
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={focalCustom ? 'is-active' : ''}
+                  aria-pressed={focalCustom}
+                  onClick={enableCustomFocal}
+                >
+                  自定义
+                </button>
+              </div>
+              {focalCustom ? (
+                <input
+                  className="pp-choice-custom-input"
+                  type="number"
+                  min={MIN_FOCAL_LENGTH}
+                  max={MAX_FOCAL_LENGTH}
+                  step={1}
+                  value={draft.focalLength > 0 ? draft.focalLength : ''}
+                  onChange={(event) =>
+                    patch('focalLength', Number(event.target.value) as FocalLength)
+                  }
+                  placeholder="输入你的焦段，例如 28、40、70"
+                />
+              ) : null}
             </div>
 
             <div className="pp-field pp-choice-field">

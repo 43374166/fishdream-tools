@@ -67,8 +67,3 @@ List<PhotoShot> orderedStoryShots(PhotoProjectDoc project) {
   }
   return ordered;
 }
-
-int photoSceneIndex(PhotoProjectDoc project, String sceneId) {
-  final index = project.scenes.indexWhere((scene) => scene.id == sceneId);
-  return index < 0 ? 0 : index;
-}

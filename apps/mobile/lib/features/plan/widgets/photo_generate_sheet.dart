@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/widgets/premium_widgets.dart';
 import '../data/photo_action_library.dart';
@@ -23,6 +24,7 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
   final _duration = TextEditingController(text: '2 小时');
   final _customAction = TextEditingController();
   final _customAngle = TextEditingController();
+  final _customFocal = TextEditingController();
   final List<TextEditingController> _characterNames = [TextEditingController()];
   final List<String> _characterGenders = ['未指定'];
 
@@ -30,6 +32,7 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
   String _timePeriod = '午后';
   final Set<String> _actions = {};
   final Set<String> _angles = {};
+  final Set<int> _focalLengths = {};
   String? _error;
 
   static const _popularActions = [
@@ -55,6 +58,7 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
     _duration.dispose();
     _customAction.dispose();
     _customAngle.dispose();
+    _customFocal.dispose();
     for (final controller in _characterNames) {
       controller.dispose();
     }
@@ -88,12 +92,60 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
     });
   }
 
+  void _toggleFocal(int value) {
+    setState(() {
+      if (_focalLengths.contains(value)) {
+        _focalLengths.remove(value);
+      } else if (_focalLengths.length < 8) {
+        _focalLengths.add(value);
+      }
+    });
+  }
+
+  void _addCustomFocal() {
+    final value = int.tryParse(_customFocal.text.trim());
+    if (value == null || value < minFocalLength || value > maxFocalLength) {
+      setState(
+        () => _error = '请输入 $minFocalLength–${maxFocalLength}mm 之间的镜头焦段',
+      );
+      return;
+    }
+    if (_focalLengths.length >= 8 && !_focalLengths.contains(value)) {
+      setState(() => _error = '可用焦段最多选择 8 项');
+      return;
+    }
+    setState(() {
+      _focalLengths.add(value);
+      _customFocal.clear();
+      _error = null;
+    });
+  }
+
   void _submit() {
     final topic = _topic.text.trim();
     if (topic.length < 2) {
       setState(() => _error = '请输入至少 2 个字的拍摄主题');
       return;
     }
+    final pendingFocalText = _customFocal.text.trim();
+    int? pendingFocal;
+    if (pendingFocalText.isNotEmpty) {
+      pendingFocal = int.tryParse(pendingFocalText);
+      if (pendingFocal == null ||
+          pendingFocal < minFocalLength ||
+          pendingFocal > maxFocalLength) {
+        setState(
+          () => _error = '请输入 $minFocalLength–${maxFocalLength}mm 之间的镜头焦段',
+        );
+        return;
+      }
+      if (_focalLengths.length >= 8 && !_focalLengths.contains(pendingFocal)) {
+        setState(() => _error = '可用焦段最多选择 8 项');
+        return;
+      }
+    }
+    final focals = <int>{..._focalLengths};
+    if (pendingFocal != null) focals.add(pendingFocal);
     final input = PhotoGenerateInput(
       topic: topic,
       season: currentSeason(),
@@ -115,6 +167,7 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
       props: _props.text.trim(),
       actions: _actions.toList(),
       angles: _angles.toList(),
+      focalLengths: focals.toList(),
     );
     Navigator.of(context).pop(input);
   }
@@ -524,6 +577,89 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
                   hint: '添加自定义角度，例如“低机位仰拍 45°”',
                   onAdd: () => _addCustomPreference(action: false),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _FormSection(
+            icon: Icons.camera_outlined,
+            title: '可用镜头焦段',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '可选：选择或输入你实际拥有的焦段，生成时只使用这些焦段；不选则使用默认搭配。',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11.5,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
+                    for (final focal in focalLengths)
+                      FilterChip(
+                        label: Text('$focal mm'),
+                        selected: _focalLengths.contains(focal),
+                        onSelected: (_) => _toggleFocal(focal),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('generate-custom-focal-input'),
+                        controller: _customFocal,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        maxLength: 4,
+                        onSubmitted: (_) => _addCustomFocal(),
+                        decoration: const InputDecoration(
+                          labelText: '自定义焦段',
+                          hintText: '例如 28、40、70',
+                          suffixText: 'mm',
+                          counterText: '',
+                          prefixIcon: Icon(Icons.camera_outlined),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: '添加焦段',
+                      onPressed: _addCustomFocal,
+                      icon: const Icon(Icons.add_rounded),
+                    ),
+                  ],
+                ),
+                if (_focalLengths.any(
+                  (value) => !focalLengths.contains(value),
+                )) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      for (final custom in _focalLengths.where(
+                        (value) => !focalLengths.contains(value),
+                      ))
+                        InputChip(
+                          label: Text('${custom}mm'),
+                          selected: true,
+                          showCheckmark: false,
+                          onDeleted: () =>
+                              setState(() => _focalLengths.remove(custom)),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

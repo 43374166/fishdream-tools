@@ -19,6 +19,8 @@ export const ANGLE_PRESETS = [
 ] as const;
 export const ANGLES = ANGLE_PRESETS.map((item) => item.value);
 export const FOCAL_LENGTHS = [24, 35, 50, 85, 135] as const;
+export const MIN_FOCAL_LENGTH = 8;
+export const MAX_FOCAL_LENGTH = 1200;
 
 const nonEmptyText = (max: number) =>
   z.string().trim().min(1).max(max);
@@ -52,13 +54,11 @@ export const shotSchema = z.object({
   emotion: nonEmptyText(100),
   shotSize: z.enum(SHOT_SIZES),
   angle: nonEmptyText(40),
-  focalLength: z.union([
-    z.literal(24),
-    z.literal(35),
-    z.literal(50),
-    z.literal(85),
-    z.literal(135),
-  ]),
+  focalLength: z
+    .number()
+    .int()
+    .min(MIN_FOCAL_LENGTH)
+    .max(MAX_FOCAL_LENGTH),
   pose: nonEmptyText(80),
   movement: z.string().trim().max(40).default(''),
   action: nonEmptyText(300),
@@ -175,11 +175,19 @@ export function normalizeProjectDoc(input: ProjectDoc): ProjectDoc {
   const shots = input.shots.map((shot) => {
     const action = getAction(shot.pose);
     const normalizedPose = action?.id ?? shot.pose;
+    const rawFocalLength = Number(shot.focalLength);
+    const focalLength = Number.isFinite(rawFocalLength)
+      ? Math.max(
+          MIN_FOCAL_LENGTH,
+          Math.min(MAX_FOCAL_LENGTH, Math.trunc(rawFocalLength))
+        )
+      : 50;
     return {
       ...shot,
       pose: normalizedPose,
       movement: String(shot.movement || '').trim() || inferMovement(normalizedPose),
       angle: String(shot.angle || '').trim() || '平视',
+      focalLength,
       doneCount: Math.max(0, Math.min(shot.count, Math.trunc(shot.doneCount || 0))),
     };
   });

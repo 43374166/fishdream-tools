@@ -215,6 +215,9 @@ func buildTemplateShots(skeleton storySkeleton, req GenerateRequest) []Shot {
 			shotSize := spec.shotSize
 			angle := spec.angle
 			focalLength := spec.focal
+			if len(req.FocalLengths) > 0 {
+				focalLength = FocalLength(req.FocalLengths[(sequence-1)%len(req.FocalLengths)])
+			}
 			movement := actionMovement(action)
 			actionText := action.Name + "：" + action.KeyPoints
 			shotIndex := sequence - 1
@@ -233,7 +236,9 @@ func buildTemplateShots(skeleton storySkeleton, req GenerateRequest) []Shot {
 					angle = Angle(preferredAngle)
 					if _, ok := allowedShotSizes[ShotSize(preferredAngle)]; ok {
 						shotSize = ShotSize(preferredAngle)
-						focalLength = focalLengthForShotSize(shotSize)
+						if len(req.FocalLengths) == 0 {
+							focalLength = focalLengthForShotSize(shotSize)
+						}
 					}
 				}
 			}
