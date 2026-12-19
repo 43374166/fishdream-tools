@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../core/api/api_client.dart';
 import 'photo_plan_models.dart';
 
@@ -76,6 +78,33 @@ class PhotoPlanApi {
       },
     );
     return PhotoShareResult.fromJson(_map(value));
+  }
+
+  Future<PhotoAssetUploadResult> uploadAsset(
+    String projectId, {
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+  }) async {
+    final value = await _client.uploadMultipartFiles(
+      path: '/api/plan/projects/${Uri.encodeComponent(projectId)}/assets',
+      files: {
+        'file': UploadFilePart(
+          bytes: bytes,
+          fileName: fileName,
+          mimeType: mimeType,
+        ),
+      },
+    );
+    return PhotoAssetUploadResult.fromJson(_map(value));
+  }
+
+  Future<void> deleteAsset(String projectId, String assetId) async {
+    await _client.request(
+      method: 'DELETE',
+      path:
+          '/api/plan/projects/${Uri.encodeComponent(projectId)}/assets/${Uri.encodeComponent(assetId)}',
+    );
   }
 
   Map<String, dynamic> _map(dynamic value) {

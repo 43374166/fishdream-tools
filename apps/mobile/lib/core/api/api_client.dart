@@ -66,6 +66,18 @@ class ApiAuthTokens {
   }
 }
 
+class UploadFilePart {
+  const UploadFilePart({
+    required this.bytes,
+    required this.fileName,
+    this.mimeType,
+  });
+
+  final Uint8List bytes;
+  final String fileName;
+  final String? mimeType;
+}
+
 typedef AuthTokens = ApiAuthTokens;
 
 class _LoginKey {
@@ -356,6 +368,40 @@ class ApiClient {
             entry.value,
             filename: entry.key == 'file' ? 'upload.bin' : entry.key,
             contentType: DioMediaType('application', 'octet-stream'),
+          ),
+        ),
+      );
+    }
+    final value = await request(
+      method: 'POST',
+      path: path,
+      data: form,
+      skipAuth: skipAuth,
+      onSendProgress: onSendProgress,
+    );
+    return _asMap(value);
+  }
+
+  Future<Map<String, dynamic>> uploadMultipartFiles({
+    required String path,
+    required Map<String, UploadFilePart> files,
+    Map<String, String> fields = const {},
+    bool skipAuth = false,
+    ProgressCallback? onSendProgress,
+  }) async {
+    final form = FormData();
+    for (final entry in fields.entries) {
+      form.fields.add(MapEntry(entry.key, entry.value));
+    }
+    for (final entry in files.entries) {
+      final part = entry.value;
+      form.files.add(
+        MapEntry(
+          entry.key,
+          MultipartFile.fromBytes(
+            part.bytes,
+            filename: part.fileName,
+            contentType: _mediaType(part.mimeType),
           ),
         ),
       );

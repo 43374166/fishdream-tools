@@ -277,6 +277,29 @@ class PhotoAsset {
   };
 }
 
+class PhotoAssetUploadResult {
+  const PhotoAssetUploadResult({
+    required this.asset,
+    required this.revision,
+    required this.updatedAt,
+  });
+
+  final PhotoAsset asset;
+  final int revision;
+  final String updatedAt;
+
+  factory PhotoAssetUploadResult.fromJson(Map<String, dynamic> json) =>
+      PhotoAssetUploadResult(
+        asset: PhotoAsset.fromJson(
+          json['asset'] is Map
+              ? (json['asset'] as Map).cast<String, dynamic>()
+              : const {},
+        ),
+        revision: _int(json['revision'], fallback: 1),
+        updatedAt: json['updatedAt']?.toString() ?? '',
+      );
+}
+
 class PhotoShareDoc {
   const PhotoShareDoc({
     required this.readToken,
@@ -445,6 +468,7 @@ class PhotoProjectDoc {
     final fallbackRole = normalizedRoles.isEmpty
         ? ''
         : normalizedRoles.first.id;
+    final validAssetIds = assets.keys.toSet();
     final normalizedShots = [
       for (var i = 0; i < shots.length; i++)
         _normalizeShot(
@@ -454,6 +478,7 @@ class PhotoProjectDoc {
           fallbackRole: fallbackRole,
           validSceneIds: validSceneIds,
           validRoleIds: validRoleIds,
+          validAssetIds: validAssetIds,
         ),
     ];
     final updatedScenes = [
@@ -494,8 +519,12 @@ class PhotoProjectDoc {
     required String fallbackRole,
     required Set<String> validSceneIds,
     required Set<String> validRoleIds,
+    required Set<String> validAssetIds,
   }) {
     final count = shot.count.clamp(2, 5);
+    final referenceId = shot.referenceAssetId?.trim() ?? '';
+    final hasValidReference =
+        referenceId.isNotEmpty && validAssetIds.contains(referenceId);
     return shot.copyWith(
       id: shot.id.isEmpty
           ? 'sh_${(index + 1).toString().padLeft(2, '0')}'
@@ -512,6 +541,8 @@ class PhotoProjectDoc {
           : 50,
       pose: shot.pose.trim().isEmpty ? 'basic_stand' : shot.pose,
       note: shot.note,
+      referenceAssetId: hasValidReference ? referenceId : null,
+      clearReference: !hasValidReference,
       count: count,
       doneCount: shot.doneCount.clamp(0, count),
     );

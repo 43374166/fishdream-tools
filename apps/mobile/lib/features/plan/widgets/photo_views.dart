@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/premium_widgets.dart';
-import '../../../core/widgets/segment_bar.dart';
 import '../data/photo_action_library.dart';
 import '../data/photo_plan_models.dart';
+import '../utils/photo_shot_copy.dart';
+import 'photo_reference_image.dart';
 
 class PhotoScriptView extends StatelessWidget {
   const PhotoScriptView({
@@ -37,7 +38,6 @@ class PhotoScriptView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final sceneMap = {for (final scene in project.scenes) scene.id: scene};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -169,9 +169,9 @@ class PhotoScriptView extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         SectionTitle(
-          title: '场景与镜头',
+          title: '故事分镜',
           subtitle:
-              '${project.scenes.length} 个场景 · ${project.shots.length} 个镜头',
+              '${project.scenes.length} 个场景 · ${project.shots.length} 个镜头 · 点击镜头编辑与添加例图',
           trailing: TextButton.icon(
             onPressed: project.scenes.length >= 12 ? null : onAddScene,
             icon: const Icon(Icons.add_rounded, size: 18),
@@ -207,6 +207,7 @@ class PhotoScriptView extends StatelessWidget {
                     if (shot.sceneId == project.scenes[sceneIndex].id) shot,
                 ],
                 roles: project.roles,
+                assets: project.assets,
                 palette: project.colorPalette,
                 onEditScene: () => onEditScene(project.scenes[sceneIndex]),
                 onDeleteScene: () => onDeleteScene(project.scenes[sceneIndex]),
@@ -216,7 +217,6 @@ class PhotoScriptView extends StatelessWidget {
               ),
             ),
           ],
-        if (sceneMap.isEmpty) const SizedBox.shrink(),
       ],
     );
   }
@@ -420,6 +420,7 @@ class _SceneCard extends StatelessWidget {
     required this.index,
     required this.shots,
     required this.roles,
+    required this.assets,
     required this.palette,
     required this.onEditScene,
     required this.onDeleteScene,
@@ -432,6 +433,7 @@ class _SceneCard extends StatelessWidget {
   final int index;
   final List<PhotoShot> shots;
   final List<PhotoRole> roles;
+  final Map<String, PhotoAsset> assets;
   final List<String> palette;
   final VoidCallback onEditScene;
   final VoidCallback onDeleteScene;
@@ -534,53 +536,88 @@ class _SceneCard extends StatelessWidget {
           ),
           if (scene.storyBeat.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(
-              scene.storyBeat,
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 12.5,
-                height: 1.6,
-              ),
-            ),
-          ],
-          if (scene.light.isNotEmpty) ...[
-            const SizedBox(height: 9),
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(11),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainer.withValues(alpha: 0.65),
+                color: scheme.primary.withValues(alpha: 0.065),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: scheme.primary.withValues(alpha: 0.14),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    Icons.wb_sunny_outlined,
+                    Icons.auto_stories_outlined,
                     size: 16,
                     color: scheme.primary,
                   ),
                   const SizedBox(width: 7),
                   Expanded(
-                    child: Text(
-                      scene.light,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 11.5,
-                        height: 1.5,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '故事推进',
+                          style: TextStyle(
+                            color: scheme.primary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          scene.storyBeat,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 12,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ],
+          if (scene.light.isNotEmpty) ...[
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                Icon(
+                  Icons.wb_sunny_outlined,
+                  size: 14,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    '光线 · ${scene.light}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (shots.isNotEmpty) ...[
             const SizedBox(height: 13),
             for (var i = 0; i < shots.length; i++) ...[
-              if (i > 0) const SizedBox(height: 8),
+              if (i > 0) const SizedBox(height: 9),
               _ScriptShotTile(
                 shot: shots[i],
-                sequence: shots[i].id,
+                index: i + 1,
+                asset: shots[i].referenceAssetId == null
+                    ? null
+                    : assets[shots[i].referenceAssetId],
                 role: roles
                     .where((item) => item.id == shots[i].roleId)
                     .firstOrNull,
@@ -639,7 +676,8 @@ class _SceneMeta extends StatelessWidget {
 class _ScriptShotTile extends StatelessWidget {
   const _ScriptShotTile({
     required this.shot,
-    required this.sequence,
+    required this.index,
+    required this.asset,
     required this.role,
     required this.palette,
     required this.onTap,
@@ -647,7 +685,8 @@ class _ScriptShotTile extends StatelessWidget {
   });
 
   final PhotoShot shot;
-  final String sequence;
+  final int index;
+  final PhotoAsset? asset;
   final PhotoRole? role;
   final List<String> palette;
   final VoidCallback onTap;
@@ -660,9 +699,9 @@ class _ScriptShotTile extends StatelessWidget {
     return PressScale(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: scheme.surfaceContainer.withValues(alpha: 0.55),
+          color: scheme.surfaceContainer.withValues(alpha: 0.58),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: scheme.outlineVariant.withValues(alpha: 0.65),
@@ -671,15 +710,48 @@ class _ScriptShotTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 38,
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
+            SizedBox(
+              width: 84,
+              height: 112,
+              child: ClipRRect(
                 borderRadius: BorderRadius.circular(11),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PhotoReferenceVisual(
+                      asset: asset,
+                      pose: shot.pose,
+                      shotSize: shot.shotSize,
+                      angle: shot.angle,
+                      palette: palette,
+                      dense: true,
+                      showAddHint: asset == null,
+                    ),
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.48),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          index.toString().padLeft(2, '0'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Icon(Icons.photo_camera_rounded, size: 18, color: accent),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -690,24 +762,26 @@ class _ScriptShotTile extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          '${shot.shotSize} · ${shot.angle} · ${shot.focalLength}mm',
+                          photoActionName(shot.pose),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 13,
+                            fontSize: 14,
                           ),
                         ),
                       ),
-                      if (shot.checked)
+                      if (isPhotoShotCompleted(shot))
                         Icon(
                           Icons.check_circle_rounded,
-                          size: 17,
+                          size: 18,
                           color: accent,
                         ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
-                    '${role?.name ?? '角色'} · ${photoActionName(shot.pose)} · ${shot.movement}',
+                    '${role?.name ?? '角色'} · ${shot.shotSize} · ${shot.angle} · ${shot.focalLength}mm',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -716,56 +790,119 @@ class _ScriptShotTile extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    shot.emotion,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: accent,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  const SizedBox(height: 7),
+                  _ScriptCueLine(
+                    icon: Icons.accessibility_new_rounded,
+                    label: '模特',
+                    text: photoPoseCue(shot),
+                    color: accent,
                   ),
-                  if (shot.note.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      shot.note,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 11,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            Column(
-              children: [
-                AppPill(
-                  label: '${shot.doneCount}/${shot.count}',
-                  color: accent,
-                ),
-                const SizedBox(height: 4),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: '删除镜头',
-                  onPressed: onDelete,
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 17,
+                  const SizedBox(height: 5),
+                  _ScriptCueLine(
+                    icon: Icons.photo_camera_outlined,
+                    label: '拍摄',
+                    text: photoCameraCue(shot),
                     color: scheme.onSurfaceVariant,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: AppPill(
+                            label: photoActionTypeLabel(shot),
+                            color: accent,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          tooltip: '编辑镜头',
+                          onPressed: onTap,
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            size: 16,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          tooltip: '删除镜头',
+                          onPressed: onDelete,
+                          icon: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 17,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ScriptCueLine extends StatelessWidget {
+  const _ScriptCueLine({
+    required this.icon,
+    required this.label,
+    required this.text,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 14, color: color),
+        ),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$label  ',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                ),
+                TextSpan(
+                  text: text,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.3, height: 1.42),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -830,6 +967,9 @@ class PhotoStoryboardView extends StatelessWidget {
                   delay: Duration(milliseconds: 30 + i * 28),
                   child: _StoryboardCard(
                     shot: project.shots[i],
+                    asset: project.shots[i].referenceAssetId == null
+                        ? null
+                        : project.assets[project.shots[i].referenceAssetId],
                     index: i + 1,
                     scene: sceneMap[project.shots[i].sceneId],
                     role: roleMap[project.shots[i].roleId],
@@ -848,6 +988,7 @@ class PhotoStoryboardView extends StatelessWidget {
 class _StoryboardCard extends StatelessWidget {
   const _StoryboardCard({
     required this.shot,
+    required this.asset,
     required this.index,
     required this.scene,
     required this.role,
@@ -856,6 +997,7 @@ class _StoryboardCard extends StatelessWidget {
   });
 
   final PhotoShot shot;
+  final PhotoAsset? asset;
   final int index;
   final PhotoScene? scene;
   final PhotoRole? role;
@@ -872,77 +1014,120 @@ class _StoryboardCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            height: 122,
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  base.withValues(alpha: 0.95),
-                  Color.lerp(base, scheme.tertiary, 0.42)!,
-                ],
-              ),
-            ),
+          SizedBox(
+            height: 138,
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                Positioned(
-                  right: -20,
-                  top: -28,
-                  child: Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.1),
+                PhotoReferenceVisual(
+                  asset: asset,
+                  pose: shot.pose,
+                  shotSize: shot.shotSize,
+                  angle: shot.angle,
+                  palette: palette,
+                  dense: true,
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.28),
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.68),
+                      ],
+                      stops: const [0, 0.45, 1],
                     ),
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'SHOT ${index.toString().padLeft(2, '0')}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.76),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1,
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Text(
+                    'SHOT ${index.toString().padLeft(2, '0')}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: isPhotoShotCompleted(shot)
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        )
+                      : asset == null
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 4,
                           ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.42),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.24),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.add_photo_alternate_outlined,
+                                color: Colors.white,
+                                size: 11,
+                              ),
+                              SizedBox(width: 3),
+                              Text(
+                                '例图',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                Positioned(
+                  left: 11,
+                  right: 11,
+                  bottom: 10,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${shot.shotSize} · ${shot.angle}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                         ),
-                        const Spacer(),
-                        if (shot.checked)
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${shot.shotSize} · ${shot.angle}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${shot.focalLength}mm · ${photoActionName(shot.pose)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.82),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(height: 2),
+                      Text(
+                        '${shot.focalLength}mm · ${photoActionName(shot.pose)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.84),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -972,23 +1157,14 @@ class _StoryboardCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 5,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: shot.count == 0
-                              ? 0
-                              : (shot.doneCount / shot.count).clamp(0, 1),
-                          minHeight: 5,
-                          color: base,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 7),
+                    AppPill(label: photoActionTypeLabel(shot), color: base),
                     Text(
-                      '${shot.doneCount}/${shot.count}',
+                      '完成 ${shot.doneCount}/${shot.count}',
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         fontSize: 10.5,
@@ -1006,20 +1182,16 @@ class _StoryboardCard extends StatelessWidget {
   }
 }
 
-enum _FieldFilter { all, pending, done }
-
 class PhotoFieldView extends StatefulWidget {
   const PhotoFieldView({
     super.key,
     required this.project,
     required this.onEditShot,
-    required this.onProgressChanged,
     required this.onCheckedChanged,
   });
 
   final PhotoProjectDoc project;
   final ValueChanged<PhotoShot> onEditShot;
-  final void Function(PhotoShot shot, int doneCount) onProgressChanged;
   final void Function(PhotoShot shot, bool checked) onCheckedChanged;
 
   @override
@@ -1027,296 +1199,742 @@ class PhotoFieldView extends StatefulWidget {
 }
 
 class _PhotoFieldViewState extends State<PhotoFieldView> {
-  _FieldFilter _filter = _FieldFilter.all;
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _goToPage(int target, int total) {
+    if (total <= 1) return;
+    final safeTarget = target.clamp(0, total - 1);
+    if (safeTarget == _page) return;
+    _controller.animateToPage(
+      safeTarget,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Future<void> _openReference(
+    BuildContext context,
+    PhotoShot shot,
+    PhotoAsset? asset,
+  ) async {
+    if (asset == null) {
+      widget.onEditShot(shot);
+      return;
+    }
+    final raw = asset.url.trim().isNotEmpty
+        ? asset.url
+        : (asset.thumbUrl ?? '');
+    final url = resolvePhotoAssetUrl(raw);
+    if (url.isEmpty) return;
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black,
+      builder: (dialogContext) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 4,
+                child: Image.network(
+                  url,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white54,
+                        size: 42,
+                      ),
+                      const SizedBox(height: 9),
+                      Text(
+                        '例图暂时无法加载',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final project = widget.project;
-    final progress = project.plannedCount == 0
-        ? 0.0
-        : (project.doneCount / project.plannedCount).clamp(0, 1).toDouble();
-    final filtered = project.shots.where((shot) {
-      return switch (_filter) {
-        _FieldFilter.all => true,
-        _FieldFilter.pending => !shot.checked || shot.doneCount < shot.count,
-        _FieldFilter.done => shot.checked || shot.doneCount >= shot.count,
-      };
-    }).toList();
+    final shots = orderedStoryShots(project);
+    if (shots.isEmpty) {
+      return PremiumCard(
+        padding: const EdgeInsets.all(26),
+        child: Column(
+          children: [
+            Icon(
+              Icons.photo_camera_back_outlined,
+              size: 38,
+              color: scheme.primary,
+            ),
+            const SizedBox(height: 11),
+            const Text(
+              '还没有可执行的镜头',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '回到剧本添加镜头和例图，现场执行会自动按故事顺序逐镜展示。',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.5),
+            ),
+          ],
+        ),
+      );
+    }
+    final completedCount = shots.where(isPhotoShotCompleted).length;
+    final progress = completedCount / shots.length;
+    final safePage = _page.clamp(0, shots.length - 1);
     final sceneMap = {for (final scene in project.scenes) scene.id: scene};
     final roleMap = {for (final role in project.roles) role.id: role};
+    final pageHeight = (MediaQuery.sizeOf(context).height - 250)
+        .clamp(540.0, 700.0)
+        .toDouble();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PremiumCard(
-          padding: const EdgeInsets.all(17),
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      '现场拍摄进度',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.11),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      Icons.videocam_rounded,
+                      size: 19,
+                      color: scheme.primary,
                     ),
                   ),
-                  Text(
-                    '${project.doneCount} / ${project.plannedCount} 张',
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '现场逐镜拍摄',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '按故事顺序 · 一张图只看姿势、拍摄和是否完成',
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  AppPill(
+                    label: '$completedCount/${shots.length} 已完成',
+                    color: completedCount == shots.length
+                        ? const Color(0xFF19A974)
+                        : scheme.primary,
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(value: progress, minHeight: 8),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                progress >= 1
-                    ? '全部计划镜头已完成，可以收工啦'
-                    : '已完成 ${(progress * 100).round()}%，还有 ${project.plannedCount - project.doneCount} 张待拍',
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+                child: LinearProgressIndicator(value: progress, minHeight: 6),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        AnimatedSegmentBar<_FieldFilter>(
-          value: _filter,
-          onChanged: (value) => setState(() => _filter = value),
-          height: 44,
-          indicatorRadius: 11,
-          fontSize: 12.5,
-          options: [
-            SegmentOption(
-              value: _FieldFilter.all,
-              label: '全部 ${project.shots.length}',
-            ),
-            const SegmentOption(value: _FieldFilter.pending, label: '待拍'),
-            const SegmentOption(value: _FieldFilter.done, label: '已完成'),
-          ],
+        const SizedBox(height: 10),
+        SizedBox(
+          height: pageHeight,
+          child: PageView.builder(
+            controller: _controller,
+            physics: const BouncingScrollPhysics(),
+            onPageChanged: (value) => setState(() => _page = value),
+            itemCount: shots.length,
+            itemBuilder: (context, index) {
+              final shot = shots[index];
+              final scene = sceneMap[shot.sceneId];
+              final role = roleMap[shot.roleId];
+              final asset = shot.referenceAssetId == null
+                  ? null
+                  : project.assets[shot.referenceAssetId];
+              final sceneIndex = photoSceneIndex(project, shot.sceneId);
+              return _FieldStoryPage(
+                key: ValueKey(shot.id),
+                shot: shot,
+                index: index,
+                total: shots.length,
+                sceneIndex: sceneIndex + 1,
+                scene: scene,
+                role: role,
+                asset: asset,
+                palette: project.colorPalette,
+                onEdit: () => widget.onEditShot(shot),
+                onToggleDone: () =>
+                    widget.onCheckedChanged(shot, !isPhotoShotCompleted(shot)),
+                onOpenImage: () => _openReference(context, shot, asset),
+                onPrevious: index > 0
+                    ? () => _goToPage(index - 1, shots.length)
+                    : null,
+                onNext: index < shots.length - 1
+                    ? () => _goToPage(index + 1, shots.length)
+                    : null,
+              );
+            },
+          ),
         ),
-        const SizedBox(height: 13),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          child: filtered.isEmpty
-              ? EmptyState(
-                  key: ValueKey('empty-${_filter.name}'),
-                  icon: Icons.checklist_rounded,
-                  title: _filter == _FieldFilter.done ? '还没有完成镜头' : '没有符合条件的镜头',
-                  message: '切换筛选条件，或点击镜头调整拍摄进度。',
-                )
-              : Column(
-                  key: ValueKey('list-${_filter.name}-${filtered.length}'),
-                  children: [
-                    for (var i = 0; i < filtered.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 9),
-                      Entrance(
-                        delay: Duration(milliseconds: i * 28),
-                        child: _FieldShotCard(
-                          shot: filtered[i],
-                          scene: sceneMap[filtered[i].sceneId],
-                          role: roleMap[filtered[i].roleId],
-                          onEdit: () => widget.onEditShot(filtered[i]),
-                          onDoneChanged: (value) =>
-                              widget.onProgressChanged(filtered[i], value),
-                          onCheckedChanged: (value) =>
-                              widget.onCheckedChanged(filtered[i], value),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+        const SizedBox(height: 7),
+        Text(
+          '第 ${safePage + 1} / ${shots.length} 镜 · 左右滑动切换',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
   }
 }
 
-class _FieldShotCard extends StatelessWidget {
-  const _FieldShotCard({
+class _FieldStoryPage extends StatelessWidget {
+  const _FieldStoryPage({
+    super.key,
     required this.shot,
+    required this.index,
+    required this.total,
+    required this.sceneIndex,
     required this.scene,
     required this.role,
+    required this.asset,
+    required this.palette,
     required this.onEdit,
-    required this.onDoneChanged,
-    required this.onCheckedChanged,
+    required this.onToggleDone,
+    required this.onOpenImage,
+    required this.onPrevious,
+    required this.onNext,
   });
 
   final PhotoShot shot;
+  final int index;
+  final int total;
+  final int sceneIndex;
   final PhotoScene? scene;
   final PhotoRole? role;
+  final PhotoAsset? asset;
+  final List<String> palette;
   final VoidCallback onEdit;
-  final ValueChanged<int> onDoneChanged;
-  final ValueChanged<bool> onCheckedChanged;
+  final VoidCallback onToggleDone;
+  final VoidCallback onOpenImage;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final completed = shot.checked || shot.doneCount >= shot.count;
-    return PremiumCard(
-      onTap: onEdit,
-      padding: const EdgeInsets.all(14),
-      borderColor: completed
-          ? const Color(0xFF19A974).withValues(alpha: 0.42)
-          : null,
+    final completed = isPhotoShotCompleted(shot);
+    final accent = photoPaletteColor(palette, index, scheme.primary);
+    final sceneShotNumber = index + 1;
+    final storyBeat = scene?.storyBeat.trim() ?? '';
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: completed
+              ? const Color(0xFF19A974).withValues(alpha: 0.5)
+              : scheme.outlineVariant,
+        ),
+        boxShadow: Theme.of(context).brightness == Brightness.light
+            ? [
+                BoxShadow(
+                  color: const Color(0xFF17213A).withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ]
+            : null,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 5,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: asset == null ? onEdit : onOpenImage,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PhotoReferenceVisual(
+                    asset: asset,
+                    pose: shot.pose,
+                    shotSize: shot.shotSize,
+                    angle: shot.angle,
+                    palette: palette,
+                    showAddHint: asset == null,
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.34),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.7),
+                        ],
+                        stops: const [0, 0.42, 1],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 11,
+                    left: 11,
+                    child: Row(
+                      children: [
+                        _ImageChip(
+                          label:
+                              '${sceneShotNumber.toString().padLeft(2, '0')} / ${total.toString().padLeft(2, '0')}',
+                        ),
+                        const SizedBox(width: 6),
+                        _ImageChip(label: '第 $sceneIndex 场'),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    top: 9,
+                    right: 9,
+                    child: Row(
+                      children: [
+                        _ImageChip(
+                          label: completed ? '已完成' : '待完成',
+                          color: completed
+                              ? const Color(0xFF19A974)
+                              : Colors.black.withValues(alpha: 0.42),
+                          icon: completed
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                        ),
+                        const SizedBox(width: 6),
+                        Material(
+                          color: Colors.black.withValues(alpha: 0.42),
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            tooltip: '编辑镜头',
+                            onPressed: onEdit,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 34,
+                              height: 34,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              size: 17,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 11,
+                    right: 11,
+                    bottom: 11,
+                    child: Row(
+                      children: [
+                        _ImageChip(
+                          label: photoActionTypeLabel(shot),
+                          icon: Icons.accessibility_new_rounded,
+                        ),
+                        const Spacer(),
+                        _ImageChip(
+                          label:
+                              '${shot.focalLength}mm · ${shot.shotSize} · ${shot.angle}',
+                          icon: Icons.photo_camera_outlined,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 6,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(15, 12, 15, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.person_outline_rounded,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          role == null
+                              ? '出镜模特'
+                              : '${role!.name}${role!.gender.trim().isEmpty ? '' : ' · ${role!.gender}'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                      if (shot.emotion.trim().isNotEmpty)
+                        AppPill(
+                          label: shot.emotion.trim(),
+                          color: accent,
+                          icon: Icons.mood_outlined,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  _FieldInstructionCard(
+                    icon: Icons.accessibility_new_rounded,
+                    color: accent,
+                    label: '模特摆姿',
+                    title: photoActionName(shot.pose),
+                    meta: '动作类型 · ${photoActionTypeLabel(shot)}',
+                    body: photoPoseCue(shot),
+                    emphasized: true,
+                  ),
+                  const SizedBox(height: 8),
+                  _FieldInstructionCard(
+                    icon: Icons.photo_camera_outlined,
+                    color: const Color(0xFFF0713A),
+                    label: '摄影师拍摄',
+                    title:
+                        '${shot.shotSize} · ${shot.angle} · ${shot.focalLength}mm',
+                    meta: '建议连拍 ${shot.count} 张',
+                    body: photoCameraCue(shot),
+                  ),
+                  if (storyBeat.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _FieldStoryBeat(
+                      sceneName: scene?.name ?? '当前场景',
+                      sceneIndex: sceneIndex,
+                      text: storyBeat,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              border: Border(top: BorderSide(color: scheme.outlineVariant)),
+            ),
+            child: Row(
+              children: [
+                IconButton.outlined(
+                  tooltip: '上一镜',
+                  onPressed: onPrevious,
+                  icon: const Icon(Icons.arrow_back_rounded, size: 19),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 49),
+                      backgroundColor: completed
+                          ? const Color(0xFF19A974)
+                          : null,
+                      foregroundColor: completed ? Colors.white : null,
+                    ),
+                    onPressed: onToggleDone,
+                    icon: Icon(
+                      completed
+                          ? Icons.check_circle_rounded
+                          : Icons.check_circle_outline_rounded,
+                      size: 20,
+                    ),
+                    label: Text(
+                      completed ? '已完成 · 点击撤销' : '完成本镜',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: '下一镜',
+                  onPressed: onNext,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ImageChip extends StatelessWidget {
+  const _ImageChip({
+    required this.label,
+    this.icon,
+    this.color = const Color(0x6B000000),
+  });
+
+  final String label;
+  final IconData? icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 190),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: Colors.white),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 9.8,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldInstructionCard extends StatelessWidget {
+  const _FieldInstructionCard({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.title,
+    required this.meta,
+    required this.body,
+    this.emphasized = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String title;
+  final String meta;
+  final String body;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: emphasized ? 0.1 : 0.065),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(
+          color: color.withValues(alpha: emphasized ? 0.26 : 0.18),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                width: 24,
-                height: 24,
+              Container(
+                width: 25,
+                height: 25,
                 decoration: BoxDecoration(
-                  color: completed
-                      ? const Color(0xFF19A974)
-                      : Colors.transparent,
+                  color: color.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: completed ? const Color(0xFF19A974) : scheme.outline,
-                    width: 1.5,
-                  ),
                 ),
-                child: completed
-                    ? const Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: Colors.white,
-                      )
-                    : null,
+                child: Icon(icon, size: 14, color: color),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${shot.shotSize} · ${shot.angle} · ${shot.focalLength}mm',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${scene?.name ?? '场景'} · ${role?.name ?? '角色'}',
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.2,
                 ),
               ),
-              AppPill(
-                label: '${shot.doneCount}/${shot.count}',
-                color: completed ? const Color(0xFF19A974) : scheme.primary,
+              const Spacer(),
+              Text(
+                meta,
+                style: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 11),
+          const SizedBox(height: 6),
           Text(
-            '${photoActionName(shot.pose)} · ${shot.emotion}',
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            shot.action,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: scheme.onSurfaceVariant,
-              fontSize: 12,
-              height: 1.5,
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              height: 1.25,
             ),
           ),
-          if (shot.note.isNotEmpty) ...[
-            const SizedBox(height: 7),
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainer.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(10),
+          const SizedBox(height: 3),
+          Text(
+            body,
+            style: TextStyle(
+              color: emphasized ? scheme.onSurface : scheme.onSurfaceVariant,
+              fontSize: 12.3,
+              height: 1.48,
+              fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldStoryBeat extends StatelessWidget {
+  const _FieldStoryBeat({
+    required this.sceneName,
+    required this.sceneIndex,
+    required this.text,
+  });
+
+  final String sceneName;
+  final int sceneIndex;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('第 $sceneIndex 场 · $sceneName'),
+          content: SingleChildScrollView(
+            child: Text(text, style: const TextStyle(height: 1.6)),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainer.withValues(alpha: 0.62),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(
+                Icons.auto_stories_outlined,
+                size: 14,
+                color: scheme.onSurfaceVariant,
               ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
               child: Text(
-                shot.note,
+                '故事 · $text',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: scheme.onSurfaceVariant,
-                  fontSize: 11.5,
-                  height: 1.45,
+                  fontSize: 11,
+                  height: 1.42,
                 ),
               ),
             ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.expand_more_rounded,
+              size: 15,
+              color: scheme.onSurfaceVariant,
+            ),
           ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              IconButton.outlined(
-                tooltip: '减少已拍张数',
-                onPressed: shot.doneCount > 0
-                    ? () => onDoneChanged(shot.doneCount - 1)
-                    : null,
-                icon: const Icon(Icons.remove_rounded, size: 18),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(
-                      '已拍 ${shot.doneCount} 张',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: (shot.doneCount / shot.count).clamp(0, 1),
-                        minHeight: 5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton.filledTonal(
-                tooltip: '增加已拍张数',
-                onPressed: shot.doneCount < shot.count
-                    ? () => onDoneChanged(shot.doneCount + 1)
-                    : null,
-                icon: const Icon(Icons.add_rounded, size: 18),
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                tooltip: completed ? '取消完成标记' : '标记完成',
-                onPressed: () => onCheckedChanged(!completed),
-                icon: Icon(
-                  completed
-                      ? Icons.check_circle_rounded
-                      : Icons.check_circle_outline_rounded,
-                  color: completed
-                      ? const Color(0xFF19A974)
-                      : scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

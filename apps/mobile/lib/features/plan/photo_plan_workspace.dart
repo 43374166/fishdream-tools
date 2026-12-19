@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -469,6 +470,9 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
         roles: _project.roles,
         scenes: _project.scenes,
         defaultSceneId: sceneId,
+        assets: _project.assets,
+        palette: _project.colorPalette,
+        onUploadReference: _uploadReferenceImage,
       ),
     );
     if (shot != null) {
@@ -483,6 +487,9 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
         initial: shot,
         roles: _project.roles,
         scenes: _project.scenes,
+        assets: _project.assets,
+        palette: _project.colorPalette,
+        onUploadReference: _uploadReferenceImage,
       ),
     );
     if (updated != null) {
@@ -519,24 +526,67 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
     );
   }
 
-  void _changeShotProgress(PhotoShot shot, int doneCount) {
-    _updateShot(
-      shot,
-      (item) => item.copyWith(
-        doneCount: doneCount.clamp(0, item.count),
-        checked: doneCount >= item.count ? true : item.checked,
-      ),
-    );
-  }
-
   void _changeShotChecked(PhotoShot shot, bool checked) {
     _updateShot(
       shot,
-      (item) => item.copyWith(
-        checked: checked,
-        doneCount: checked ? item.count : item.doneCount,
-      ),
+      (item) =>
+          item.copyWith(checked: checked, doneCount: checked ? item.count : 0),
     );
+  }
+
+  Future<PhotoAsset?> _uploadReferenceImage({
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+  }) async {
+    if (_pendingCreate || _syncState != PhotoSyncState.synced) {
+      if (_syncState == PhotoSyncState.conflict) {
+        throw const ApiException('项目存在版本冲突，请先处理冲突再上传例图');
+      }
+      final synced = await _syncNow(silent: true);
+      if (!synced) {
+        throw const ApiException('请先联网同步当前策划，再上传例图');
+      }
+    }
+    final result = await _api.uploadAsset(
+      _project.id,
+      bytes: bytes,
+      fileName: fileName,
+      mimeType: mimeType,
+    );
+    if (!mounted) return result.asset;
+    final nextProject = _project.copyWith(
+      assets: {..._project.assets, result.asset.id: result.asset},
+    );
+    final nextBase = _baseProject.copyWith(
+      assets: {..._baseProject.assets, result.asset.id: result.asset},
+    );
+    await _persistChain.catchError((_) {});
+    if (!mounted) return result.asset;
+    setState(() {
+      _project = nextProject;
+      _baseProject = nextBase;
+      _revision = result.revision;
+      _updatedAt = result.updatedAt;
+      _pendingCreate = false;
+      _syncState = PhotoSyncState.synced;
+    });
+    try {
+      await _offline.saveDetail(
+        _detailFromState(
+          project: nextProject,
+          revision: result.revision,
+          updatedAt: result.updatedAt,
+        ),
+        dirty: false,
+        pendingCreate: false,
+        baseProject: nextBase,
+      );
+    } catch (_) {
+      // The upload is already safe on the server; a cache write failure should
+      // not turn it into a visible upload failure.
+    }
+    return result.asset;
   }
 
   Future<bool?> _confirm(String title, String content) {
@@ -570,6 +620,7 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final syncMeta = _syncMeta(_syncState);
+    final focusedField = _view == _PhotoWorkspaceView.field;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -628,18 +679,19 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
             parent: AlwaysScrollableScrollPhysics(),
           ),
           slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-              sliver: SliverToBoxAdapter(
-                child: Entrance(
-                  child: _WorkspaceHero(
-                    project: _project,
-                    shareStatus: _shareStatus,
-                    updatedAt: _updatedAt,
+            if (!focusedField)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Entrance(
+                    child: _WorkspaceHero(
+                      project: _project,
+                      shareStatus: _shareStatus,
+                      updatedAt: _updatedAt,
+                    ),
                   ),
                 ),
               ),
-            ),
             if (_syncState == PhotoSyncState.conflict) ...[
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
@@ -659,7 +711,12 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
               ),
             ],
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+              padding: EdgeInsets.fromLTRB(
+                18,
+                focusedField ? 8 : 16,
+                18,
+                focusedField ? 10 : 14,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Entrance(
                   delay: const Duration(milliseconds: 60),
@@ -671,7 +728,7 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 36),
+              padding: EdgeInsets.fromLTRB(18, 0, 18, focusedField ? 12 : 36),
               sliver: SliverToBoxAdapter(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
@@ -713,7 +770,6 @@ class _PhotoPlanWorkspaceState extends State<PhotoPlanWorkspace>
                       _PhotoWorkspaceView.field => PhotoFieldView(
                         project: _project,
                         onEditShot: _editShot,
-                        onProgressChanged: _changeShotProgress,
                         onCheckedChanged: _changeShotChecked,
                       ),
                     },

@@ -1,10 +1,16 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../core/api/api_client.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/premium_widgets.dart';
 import '../data/photo_action_library.dart';
 import '../data/photo_plan_models.dart';
 import '../utils/plan_conditions.dart';
+import '../utils/photo_upload.dart';
+import 'photo_reference_image.dart';
 
 class PhotoRoleEditorSheet extends StatefulWidget {
   const PhotoRoleEditorSheet({super.key, this.initial});
@@ -320,7 +326,7 @@ class _PhotoSceneEditorSheetState extends State<PhotoSceneEditorSheet> {
             maxLength: 240,
             maxLines: 3,
             decoration: const InputDecoration(
-              labelText: '光线设计',
+              labelText: '现场光线（给摄影师看）',
               alignLabelWithHint: true,
               hintText: '主光方向、色温、轮廓光与补光方式',
             ),
@@ -331,9 +337,9 @@ class _PhotoSceneEditorSheetState extends State<PhotoSceneEditorSheet> {
             maxLength: 500,
             maxLines: 4,
             decoration: const InputDecoration(
-              labelText: '故事节拍',
+              labelText: '故事推进',
               alignLabelWithHint: true,
-              hintText: '这一幕发生了什么，人物情绪如何变化',
+              hintText: '用 1-2 句话写清楚这一幕发生什么、人物情绪怎么变化',
             ),
           ),
           if (_error != null) ...[
@@ -360,6 +366,13 @@ class _PhotoSceneEditorSheetState extends State<PhotoSceneEditorSheet> {
   }
 }
 
+typedef PhotoReferenceUploader =
+    Future<PhotoAsset?> Function({
+      required Uint8List bytes,
+      required String fileName,
+      required String mimeType,
+    });
+
 class PhotoShotEditorSheet extends StatefulWidget {
   const PhotoShotEditorSheet({
     super.key,
@@ -367,12 +380,18 @@ class PhotoShotEditorSheet extends StatefulWidget {
     required this.roles,
     required this.scenes,
     this.defaultSceneId,
+    this.assets = const {},
+    this.palette = const [],
+    this.onUploadReference,
   });
 
   final PhotoShot? initial;
   final List<PhotoRole> roles;
   final List<PhotoScene> scenes;
   final String? defaultSceneId;
+  final Map<String, PhotoAsset> assets;
+  final List<String> palette;
+  final PhotoReferenceUploader? onUploadReference;
 
   @override
   State<PhotoShotEditorSheet> createState() => _PhotoShotEditorSheetState();
@@ -389,6 +408,10 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
   late int _count;
   late int _doneCount;
   late bool _checked;
+  late Map<String, PhotoAsset> _assets;
+  String? _referenceAssetId;
+  bool _uploadingReference = false;
+  String? _referenceError;
   late final TextEditingController _emotion;
   late final TextEditingController _action;
   late final TextEditingController _note;
@@ -409,6 +432,12 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
     _angle = initial?.angle ?? '平视';
     _focalLength = initial?.focalLength ?? 50;
     _pose = initial?.pose ?? 'look_back_shoulder';
+    _assets = {...widget.assets};
+    final initialReference = initial?.referenceAssetId;
+    _referenceAssetId =
+        initialReference != null && _assets.containsKey(initialReference)
+        ? initialReference
+        : null;
     final action = getPhotoAction(_pose);
     _movement = initial?.movement ?? action?.movement ?? inferMovement(_pose);
     _count = initial?.count ?? 2;
@@ -424,9 +453,7 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
     _action = TextEditingController(
       text:
           initial?.action ??
-          (action == null
-              ? '自然进入画面，动作与情绪保持一致'
-              : '${action.name}：${action.keyPoints}'),
+          (action == null ? '自然进入画面，肩膀放松，视线给出明确方向。' : action.keyPoints),
     );
     _note = TextEditingController(text: initial?.note ?? '');
   }
@@ -451,20 +478,79 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
       _pose = picked;
       _movement = action?.movement ?? inferMovement(picked);
       if (action != null) {
-        _action.text = '${action.name}：${action.keyPoints}';
+        _action.text = action.keyPoints;
       }
     });
+  }
+
+  Future<void> _pickReferenceImage() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_uploadingReference) return;
+    final upload = widget.onUploadReference;
+    if (upload == null) {
+      setState(() => _referenceError = '当前策划尚未准备好上传例图，请稍后重试');
+      return;
+    }
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
+        requestFullMetadata: false,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final prepared = preparePhotoUpload(bytes);
+      if (!mounted) return;
+      setState(() {
+        _uploadingReference = true;
+        _referenceError = null;
+      });
+      final asset = await upload(
+        bytes: prepared.bytes,
+        fileName: prepared.fileName,
+        mimeType: prepared.mimeType,
+      );
+      if (asset == null) {
+        throw const ApiException('例图上传失败，请重试');
+      }
+      if (!mounted) return;
+      setState(() {
+        _assets[asset.id] = asset;
+        _referenceAssetId = asset.id;
+        _uploadingReference = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _uploadingReference = false;
+        _referenceError = _referenceErrorText(error);
+      });
+    }
+  }
+
+  String _referenceErrorText(Object error) {
+    if (error is ApiException) return error.message;
+    if (error is FormatException) return error.message;
+    final raw = error.toString();
+    if (raw.contains('photo_access_denied') ||
+        raw.contains('photo_library') ||
+        raw.contains('Photo library')) {
+      return '无法访问相册，请在系统设置中允许照片权限后重试';
+    }
+    return '例图上传失败，请检查网络后重试';
   }
 
   void _save() {
     final emotion = _emotion.text.trim();
     final action = _action.text.trim();
     if (emotion.isEmpty) {
-      setState(() => _error = '请填写镜头情绪');
+      setState(() => _error = '请填写镜头表情或情绪');
       return;
     }
     if (action.isEmpty) {
-      setState(() => _error = '请填写动作说明');
+      setState(() => _error = '请填写给模特看的摆姿指令');
       return;
     }
     final result = PhotoShot(
@@ -484,7 +570,7 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
       note: _note.text.trim().length > 500
           ? _note.text.trim().substring(0, 500)
           : _note.text.trim(),
-      referenceAssetId: widget.initial?.referenceAssetId,
+      referenceAssetId: _referenceAssetId,
       doneCount: _doneCount.clamp(0, _count),
       checked: _checked,
     );
@@ -495,6 +581,9 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final action = getPhotoAction(_pose);
+    final currentAsset = _referenceAssetId == null
+        ? null
+        : _assets[_referenceAssetId];
     final angles = anglePresets.contains(_angle)
         ? anglePresets
         : [_angle, ...anglePresets];
@@ -505,10 +594,185 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
         children: [
           _EditorHeader(
             title: widget.initial == null ? '添加镜头' : '编辑镜头',
-            subtitle: '景别、角度、动作、情绪与拍摄张数',
+            subtitle: '例图、模特姿势与摄影师提示',
             onClose: () => Navigator.of(context).pop(),
           ),
           const SizedBox(height: 16),
+          const _EditorSectionTitle(
+            index: '01',
+            title: '镜头例图',
+            subtitle: '一张图让模特看懂姿势，让摄影师看懂画面',
+          ),
+          const SizedBox(height: 9),
+          AspectRatio(
+            aspectRatio: 16 / 10,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PhotoReferenceVisual(
+                    asset: currentAsset,
+                    pose: _pose,
+                    shotSize: _shotSize,
+                    angle: _angle,
+                    palette: widget.palette,
+                    showAddHint: currentAsset == null,
+                  ),
+                  if (_uploadingReference)
+                    ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.48),
+                      child: const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.3,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 9),
+                            Text(
+                              '正在上传例图…',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  key: const ValueKey('upload-reference-button'),
+                  onPressed:
+                      _uploadingReference || widget.onUploadReference == null
+                      ? null
+                      : _pickReferenceImage,
+                  icon: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 19,
+                  ),
+                  label: Text(currentAsset == null ? '上传例图' : '更换例图'),
+                ),
+              ),
+              if (currentAsset != null) ...[
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: _uploadingReference
+                      ? null
+                      : () => setState(() {
+                          _referenceAssetId = null;
+                          _referenceError = null;
+                        }),
+                  child: const Text('移除'),
+                ),
+              ],
+            ],
+          ),
+          if (_assets.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              '已上传例图 · 点选复用',
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 7),
+            SizedBox(
+              height: 72,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                itemCount: _assets.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final asset = _assets.values.elementAt(index);
+                  final selected = asset.id == _referenceAssetId;
+                  return GestureDetector(
+                    key: ValueKey('reference-asset-${asset.id}'),
+                    onTap: _uploadingReference
+                        ? null
+                        : () => setState(() {
+                            _referenceAssetId = asset.id;
+                            _referenceError = null;
+                          }),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 96,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: selected
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                          width: selected ? 2.4 : 1,
+                        ),
+                      ),
+                      padding: EdgeInsets.all(selected ? 2 : 0),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(9),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            PhotoReferenceVisual(
+                              asset: asset,
+                              pose: _pose,
+                              palette: widget.palette,
+                              dense: true,
+                            ),
+                            if (selected)
+                              Positioned(
+                                top: 4,
+                                right: 4,
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: scheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.check_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          if (_referenceError != null) ...[
+            const SizedBox(height: 10),
+            AppErrorBanner(message: _referenceError!),
+          ],
+          const SizedBox(height: 18),
+          const _EditorSectionTitle(
+            index: '02',
+            title: '出镜与场景',
+            subtitle: '确定这一镜发生在哪里、由谁出镜',
+          ),
+          const SizedBox(height: 9),
           Row(
             children: [
               Expanded(
@@ -545,7 +809,101 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
+          const _EditorSectionTitle(
+            index: '03',
+            title: '动作与摆姿',
+            subtitle: '重点写清楚模特手脚怎么放、身体朝哪、眼睛看哪',
+          ),
+          const SizedBox(height: 9),
+          PressScale(
+            onTap: _pickAction,
+            child: Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: scheme.primary.withValues(alpha: 0.22),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.accessibility_new_rounded,
+                      color: scheme.primary,
+                      size: 21,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          action?.name ?? photoActionName(_pose),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '动作类型 · ${action?.category ?? _movement}',
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.swap_horiz_rounded,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _action,
+            maxLength: 300,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: '模特摆姿（给模特看）',
+              alignLabelWithHint: true,
+              hintText: '例如：侧身站立，重心放后脚，一只手轻触发梢，视线看画外',
+              counterText: '',
+              prefixIcon: Icon(Icons.person_pin_circle_outlined),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _emotion,
+            maxLength: 100,
+            decoration: const InputDecoration(
+              labelText: '表情 / 情绪',
+              hintText: '例如：克制期待、自然放松',
+              counterText: '',
+              prefixIcon: Icon(Icons.mood_outlined),
+            ),
+          ),
+          const SizedBox(height: 18),
+          const _EditorSectionTitle(
+            index: '04',
+            title: '摄影师怎么拍',
+            subtitle: '写清机位、构图、焦段、对焦和按下快门的时机',
+          ),
+          const SizedBox(height: 9),
           const _FieldLabel('景别'),
           const SizedBox(height: 7),
           Wrap(
@@ -560,7 +918,7 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -590,102 +948,31 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          const _FieldLabel('动作库姿态'),
-          const SizedBox(height: 7),
-          PressScale(
-            onTap: _pickAction,
-            child: Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainer.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: scheme.outlineVariant),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.11),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.accessibility_new_rounded,
-                      color: scheme.primary,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          action?.name ?? photoActionName(_pose),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${action?.category ?? '姿态'} · 动作族 $_movement',
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.swap_horiz_rounded,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _emotion,
-            maxLength: 100,
-            decoration: const InputDecoration(
-              labelText: '情绪',
-              hintText: '安静观察、期待、松弛',
-              prefixIcon: Icon(Icons.mood_outlined),
-            ),
-          ),
-          const SizedBox(height: 4),
-          TextField(
-            controller: _action,
-            maxLength: 300,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: '动作说明',
-              alignLabelWithHint: true,
-              hintText: '具体执行细节与姿态要点',
-            ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
           TextField(
             controller: _note,
             maxLength: 500,
             maxLines: 3,
             decoration: const InputDecoration(
-              labelText: '拍摄备注',
+              labelText: '摄影师提示（给摄影师看）',
               alignLabelWithHint: true,
-              hintText: '机位、构图、快门时机或现场提醒',
+              hintText: '例如：50mm 从肩后拍，对焦眼睛，给视线方向留白，等表情松弛时连拍',
+              counterText: '',
+              prefixIcon: Icon(Icons.photo_camera_outlined),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 18),
+          const _EditorSectionTitle(
+            index: '05',
+            title: '拍摄进度',
+            subtitle: '建议拍几张，以及现场是否已经完成',
+          ),
+          const SizedBox(height: 9),
           Row(
             children: [
               const Expanded(
                 child: Text(
-                  '计划张数',
+                  '建议拍摄张数',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -702,12 +989,12 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
               const Expanded(
                 child: Text(
-                  '已完成张数',
+                  '当前已完成张数',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -719,16 +1006,19 @@ class _PhotoShotEditorSheetState extends State<PhotoShotEditorSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _checked,
-            onChanged: (value) => setState(() => _checked = value),
+            onChanged: (value) => setState(() {
+              _checked = value;
+              _doneCount = value ? _count : 0;
+            }),
             title: const Text(
               '标记为已完成',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
-            subtitle: const Text('现场执行时勾选，方便团队核对进度'),
+            subtitle: const Text('现场执行时会直接显示完成状态'),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
@@ -1180,6 +1470,71 @@ class _EditorHeader extends StatelessWidget {
           ),
         ),
         IconButton(onPressed: onClose, icon: const Icon(Icons.close_rounded)),
+      ],
+    );
+  }
+}
+
+class _EditorSectionTitle extends StatelessWidget {
+  const _EditorSectionTitle({
+    required this.index,
+    required this.title,
+    this.subtitle,
+  });
+
+  final String index;
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.11),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            index,
+            style: TextStyle(
+              color: scheme.primary,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11.5,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }

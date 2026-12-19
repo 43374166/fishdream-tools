@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:multi_ai_platform/core/theme/app_theme.dart';
@@ -9,7 +11,12 @@ import 'package:multi_ai_platform/features/plan/data/photo_plan_offline_store.da
 import 'package:multi_ai_platform/features/plan/data/photo_plan_template.dart';
 import 'package:multi_ai_platform/features/plan/photo_plan_workspace.dart';
 import 'package:multi_ai_platform/features/plan/utils/plan_conditions.dart';
+import 'package:multi_ai_platform/features/plan/utils/photo_shot_copy.dart';
+import 'package:multi_ai_platform/features/plan/utils/photo_upload.dart';
+import 'package:multi_ai_platform/features/plan/widgets/photo_editor_sheets.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_generate_sheet.dart';
+import 'package:multi_ai_platform/features/plan/widgets/photo_reference_image.dart';
+import 'package:multi_ai_platform/features/plan/widgets/photo_views.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -99,6 +106,99 @@ void main() {
       expect(restored.scenes.length, project.scenes.length);
       expect(restored.shots.length, project.shots.length);
       expect(restored.shots.last.toJson(), project.shots.last.toJson());
+    });
+
+    test('templates keep concise pose and photographer instructions', () {
+      final project = createLocalPhotoTemplate(sampleInput());
+      expect(project.scenes.first.storyBeat, contains('故事开始'));
+      expect(photoPoseCue(project.shots.first), isNotEmpty);
+      expect(photoPoseCue(project.shots.first), isNot(startsWith('站：')));
+      expect(photoCameraCue(project.shots.first), contains('35mm'));
+      expect(photoCameraCue(project.shots.first), contains('三分线'));
+      expect(photoActionTypeLabel(project.shots.first), isNotEmpty);
+    });
+
+    test('story ordering follows scene order and normalizes references', () {
+      final project = createLocalPhotoTemplate(sampleInput());
+      final shuffled = project.copyWith(shots: project.shots.reversed.toList());
+      final ordered = orderedStoryShots(shuffled);
+      expect(
+        ordered.take(3).map((shot) => shot.id),
+        orderedEquals(['sh_01', 'sh_02', 'sh_03']),
+      );
+
+      final missingReference = project.copyWith(
+        shots: [
+          project.shots.first.copyWith(referenceAssetId: 'missing_asset'),
+          ...project.shots.skip(1),
+        ],
+      );
+      expect(
+        missingReference.normalized().shots.first.referenceAssetId,
+        isNull,
+      );
+
+      final withAsset = missingReference.copyWith(
+        assets: const {
+          'asset_1': PhotoAsset(id: 'asset_1', url: '/uploads/a.jpg'),
+        },
+        shots: [
+          project.shots.first.copyWith(referenceAssetId: 'asset_1'),
+          ...project.shots.skip(1),
+        ],
+      );
+      expect(withAsset.normalized().shots.first.referenceAssetId, 'asset_1');
+    });
+
+    test('photo upload preparation validates magic bytes and file names', () {
+      final jpeg = preparePhotoUpload(
+        Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]),
+        now: DateTime.fromMillisecondsSinceEpoch(123),
+      );
+      expect(jpeg.fileName, 'photo_ref_123.jpg');
+      expect(jpeg.mimeType, 'image/jpeg');
+
+      final png = preparePhotoUpload(
+        Uint8List.fromList([
+          0x89,
+          0x50,
+          0x4E,
+          0x47,
+          0x0D,
+          0x0A,
+          0x1A,
+          0x0A,
+          0x00,
+        ]),
+      );
+      expect(png.fileName, endsWith('.png'));
+      expect(png.mimeType, 'image/png');
+
+      final webp = preparePhotoUpload(
+        Uint8List.fromList([
+          ...'RIFF'.codeUnits,
+          0,
+          0,
+          0,
+          0,
+          ...'WEBP'.codeUnits,
+        ]),
+      );
+      expect(webp.fileName, endsWith('.webp'));
+      expect(webp.mimeType, 'image/webp');
+
+      expect(
+        () => preparePhotoUpload(Uint8List.fromList([1, 2, 3])),
+        throwsFormatException,
+      );
+      expect(
+        () => preparePhotoUpload(Uint8List(maxPhotoUploadBytes + 1)),
+        throwsFormatException,
+      );
+      expect(
+        resolvePhotoAssetUrl('/uploads/photo-plan/a.jpg'),
+        startsWith('https://tools.fishdream.xyz:10443/uploads/'),
+      );
     });
   });
 
@@ -200,6 +300,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('故事梗概'), findsOneWidget);
     expect(find.text('角色卡'), findsOneWidget);
+    expect(find.text('故事分镜'), findsOneWidget);
+    expect(find.textContaining('模特'), findsWidgets);
 
     await tester.tap(find.text('故事板'));
     await tester.pumpAndSettle();
@@ -209,7 +311,196 @@ void main() {
     await tester.tap(find.text('现场执行'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('现场拍摄进度'), findsOneWidget);
+    expect(find.text('现场逐镜拍摄'), findsOneWidget);
+    expect(find.text('模特摆姿'), findsOneWidget);
+    expect(find.text('摄影师拍摄'), findsOneWidget);
+    expect(find.text('完成本镜'), findsOneWidget);
+  });
+
+  testWidgets('shot editor exposes example upload and focused instructions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final detail = sampleDetail();
+    const asset = PhotoAsset(id: 'asset_1', url: '', thumbUrl: '');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(
+          brightness: Brightness.light,
+          palette: appPalettes.first,
+          radiusStyle: AppRadiusStyle.soft,
+        ),
+        home: Scaffold(
+          body: PhotoShotEditorSheet(
+            initial: detail.project.shots.first,
+            roles: detail.project.roles,
+            scenes: detail.project.scenes,
+            assets: const {'asset_1': asset},
+            palette: detail.project.colorPalette,
+            onUploadReference:
+                ({
+                  required Uint8List bytes,
+                  required String fileName,
+                  required String mimeType,
+                }) async {
+                  return const PhotoAsset(
+                    id: 'asset_2',
+                    url: '/uploads/photo-plan/new.jpg',
+                  );
+                },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('镜头例图'), findsOneWidget);
+    expect(find.text('上传例图'), findsOneWidget);
+    expect(find.text('模特摆姿（给模特看）'), findsOneWidget);
+    expect(find.text('摄影师提示（给摄影师看）'), findsOneWidget);
+    final uploadButton = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('upload-reference-button')),
+    );
+    expect(uploadButton.onPressed, isNotNull);
+
+    final existing = find.byKey(const ValueKey('reference-asset-asset_1'));
+    await tester.ensureVisible(existing);
+    await tester.tap(existing);
+    await tester.pump();
+    expect(find.text('更换例图'), findsOneWidget);
+  });
+
+  testWidgets(
+    'field mode shows one story page with pose, camera and completion',
+    (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var project = createLocalPhotoTemplate(sampleInput());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(
+            brightness: Brightness.light,
+            palette: appPalettes.first,
+            radiusStyle: AppRadiusStyle.soft,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  return PhotoFieldView(
+                    project: project,
+                    onEditShot: (_) {},
+                    onCheckedChanged: (shot, checked) {
+                      setState(() {
+                        project = project.copyWith(
+                          shots: [
+                            for (final item in project.shots)
+                              if (item.id == shot.id)
+                                item.copyWith(
+                                  checked: checked,
+                                  doneCount: checked ? item.count : 0,
+                                )
+                              else
+                                item,
+                          ],
+                        );
+                      });
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('现场逐镜拍摄'), findsOneWidget);
+      expect(find.text('模特摆姿'), findsOneWidget);
+      expect(find.text('摄影师拍摄'), findsOneWidget);
+      expect(find.text('完成本镜'), findsOneWidget);
+      expect(find.textContaining('动作类型 ·'), findsOneWidget);
+      expect(find.textContaining('故事 ·'), findsOneWidget);
+
+      await tester.tap(find.text('完成本镜'));
+      await tester.pump();
+      expect(find.text('已完成 · 点击撤销'), findsOneWidget);
+      expect(find.text('1/9 已完成'), findsOneWidget);
+
+      await tester.drag(find.byType(PageView), const Offset(-360, 0));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('第 2 / 9 镜'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('photo workspace and shot editor fit a narrow dark screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320 * 3, 720 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final theme = AppTheme.build(
+      brightness: Brightness.dark,
+      palette: appPalettes.first,
+      radiusStyle: AppRadiusStyle.soft,
+    );
+    final detail = sampleDetail();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: PhotoPlanWorkspace(
+          initialDetail: detail,
+          cachedBaseProject: detail.project,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('故事板'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('现场执行'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: PhotoShotEditorSheet(
+            initial: detail.project.shots.first,
+            roles: detail.project.roles,
+            scenes: detail.project.scenes,
+            assets: detail.project.assets,
+            palette: detail.project.colorPalette,
+            onUploadReference:
+                ({
+                  required Uint8List bytes,
+                  required String fileName,
+                  required String mimeType,
+                }) async {
+                  return const PhotoAsset(id: 'asset_new', url: '');
+                },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('photo generate form returns a valid input on a phone viewport', (

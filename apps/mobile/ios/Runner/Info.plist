@@ -46,9 +46,9 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>用于拍摄合同、文档和扫码确认登录。</string>
+	<string>用于拍摄合同、文档、扫码确认登录及添加摄影策划例图。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>用于选择合同、图片和扫描件进行 AI 识别。</string>
+	<string>用于选择合同、图片、扫描件及摄影策划例图。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>用于将 Markdown 生成的高清图片保存到系统相册。</string>
 	<key>NSAppTransportSecurity</key>
