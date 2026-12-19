@@ -78,6 +78,30 @@ func normalizeFocalPreferences(values []int) []int {
 	return result
 }
 
+func constrainFocalLength(value FocalLength, options []int) FocalLength {
+	if len(options) == 0 {
+		return value
+	}
+	best := FocalLength(options[0])
+	bestDiff := absInt(int(value) - int(best))
+	for _, option := range options[1:] {
+		candidate := FocalLength(option)
+		diff := absInt(int(value) - int(candidate))
+		if diff < bestDiff {
+			best = candidate
+			bestDiff = diff
+		}
+	}
+	return best
+}
+
+func absInt(value int) int {
+	if value < 0 {
+		return -value
+	}
+	return value
+}
+
 func sceneTimeSlots(period string) []string {
 	switch strings.TrimSpace(period) {
 	case "清晨":

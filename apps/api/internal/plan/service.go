@@ -315,6 +315,12 @@ func (s *Service) generateWithAI(
 				Note:        item.Note,
 			})
 		}
+		for index := range shots {
+			shots[index].FocalLength = constrainFocalLength(
+				shots[index].FocalLength,
+				req.FocalLengths,
+			)
+		}
 		candidate := docValue
 		candidate.Shots = shots
 		if validateErr := validateGenerated(&candidate); validateErr != nil {

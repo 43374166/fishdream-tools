@@ -206,6 +206,12 @@ func TestTemplateUsesRequestedFocalLengths(t *testing.T) {
 			t.Fatalf("shot %s focal = %d, want %d", shot.ID, shot.FocalLength, want)
 		}
 	}
+	if got := constrainFocalLength(85, []int{28, 40, 70}); got != 70 {
+		t.Fatalf("constrainFocalLength(85) = %d, want nearest available 70", got)
+	}
+	if got := constrainFocalLength(24, []int{28, 40, 70}); got != 28 {
+		t.Fatalf("constrainFocalLength(24) = %d, want nearest available 28", got)
+	}
 
 	skeleton := buildTemplateSkeleton(req)
 	stageTwo, err := buildStageTwoUserPrompt(skeleton, req)
