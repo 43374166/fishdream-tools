@@ -460,7 +460,8 @@ const VideoPlanWorkspace: React.FC<Props> = ({
 
   const roleNames = project.roles.map((role) => role.name).join(' · ');
   const sceneNames = project.scenes.map((scene) => scene.name).join(' · ');
-  const syncTone = !online ? 'offline' : syncState === 'saving' ? 'saving' : ['conflict', 'error'].includes(syncState) ? 'error' : syncState === 'dirty' ? 'dirty' : 'synced';
+  const syncTone = !online || syncState === 'offline' ? 'offline' : syncState === 'saving' ? 'saving' : ['conflict', 'error'].includes(syncState) ? 'error' : syncState === 'dirty' ? 'dirty' : 'synced';
+  const showManualSave = editable && syncTone !== 'synced' && syncTone !== 'saving';
 
   return (
     <div className={`pp-workspace vp-workspace pp-permission-${permission}`}>
@@ -483,8 +484,11 @@ const VideoPlanWorkspace: React.FC<Props> = ({
           </nav>
           <div className="pp-workbar__actions">
             <PlanPalettePicker paletteId={paletteId} onChange={onPaletteChange} compact />
-            <span className={`pp-sync-pill is-${syncTone}`}><i />{syncLabel(syncState, online)}</span>
-            {editable && <button type="button" className="pp-button is-ghost" disabled={syncState === 'saving'} onClick={() => void syncNow('reject', false)}>立即保存</button>}
+            <span className={`pp-sync-pill is-${syncTone}`}>
+              <i />
+              <span className="pp-sync-pill__text">{syncLabel(syncState, online)}</span>
+            </span>
+            {showManualSave && <button type="button" className="pp-button is-ghost" disabled={syncState === 'saving'} onClick={() => void syncNow('reject', false)}>立即保存</button>}
             {permission === 'owner' && <button type="button" className="pp-button is-primary" onClick={() => setShareVisible(true)}>分享 / 二维码</button>}
             {onOpenProjects && permission === 'owner' && <button type="button" className="pp-button is-ghost" onClick={onOpenProjects}>切换项目</button>}
             {onNewPlan && permission === 'owner' && <button type="button" className="pp-button is-ghost" onClick={onNewPlan}>＋ 新建</button>}

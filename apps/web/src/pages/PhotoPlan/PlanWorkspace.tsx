@@ -849,6 +849,7 @@ const PlanWorkspace: React.FC<Props> = ({
           : syncState === 'dirty'
             ? 'dirty'
             : 'synced';
+  const showManualSave = editable && syncTone !== 'synced' && syncTone !== 'saving';
 
   return (
     <div className={`pp-workspace pp-permission-${permission}`}>
@@ -906,10 +907,12 @@ const PlanWorkspace: React.FC<Props> = ({
           />
           <span className={`pp-sync-pill is-${syncTone}`} title={updatedAt ? `最近更新：${updatedAt}` : ''}>
             <i />
-            {syncLabel(syncState, online)}
-            {cacheProgress && <small> · 参考图 {cacheProgress}</small>}
+            <span className="pp-sync-pill__text">
+              {syncLabel(syncState, online)}
+              {cacheProgress && <small> · 参考图 {cacheProgress}</small>}
+            </span>
           </span>
-          {editable && (
+          {showManualSave && (
             <button
               type="button"
               className="pp-button is-ghost"

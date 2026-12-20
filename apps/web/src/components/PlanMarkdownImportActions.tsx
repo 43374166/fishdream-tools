@@ -24,11 +24,16 @@ const PlanMarkdownImportActions: React.FC<Props> = ({
   };
 
   return (
-    <div className="pp-import-actions" aria-label="一键导入 Markdown 工具">
+    <div
+      className="pp-import-actions"
+      role="group"
+      aria-label="一键导入 Markdown 工具"
+    >
       <button
         type="button"
         className="pp-import-btn"
         title="一键导入到 MD 转图"
+        aria-label="一键导入到 MD 转图"
         onClick={() => importTo('/markdown-image')}
       >
         <IconImage size="small" />
@@ -38,6 +43,7 @@ const PlanMarkdownImportActions: React.FC<Props> = ({
         type="button"
         className="pp-import-btn"
         title="一键导入到 MD 转文档"
+        aria-label="一键导入到 MD 转文档"
         onClick={() => importTo('/markdown-document')}
       >
         <IconFile size="small" />
