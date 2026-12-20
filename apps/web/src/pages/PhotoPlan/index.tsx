@@ -614,7 +614,7 @@ const PhotoPlanPage: React.FC = () => {
           <span className="pp-brand-mark">FS</span>
           <div>
             <strong>FRAME STORY</strong>
-            <span>故事感拍照策划</span>
+            <span>拍照策划</span>
           </div>
         </div>
         <div className="pp-home-nav__right">

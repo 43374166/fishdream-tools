@@ -60,9 +60,18 @@ const PLATFORM_MENU_META: Record<
   PptGenerator: { name: 'PPT制作', url: '/ppt-generator' },
   WechatArticle: { name: '公众号 AI 排版', url: '/wechat-article' },
   DataAnalysis: { name: '数据分析', url: '/data-analysis' },
-  PhotoPlan: { name: '故事感拍照策划', url: '/photo-plan' },
+  PhotoPlan: { name: '拍照策划', url: '/photo-plan' },
   VideoPlan: { name: '视频策划', url: '/video-plan' },
 };
+
+const PRIMARY_MENU_ORDER = [
+  'PhotoPlan',
+  'VideoPlan',
+  'MarkdownImage',
+  'MarkdownDocument',
+] as const;
+
+const STANDALONE_MENU_KEYS = new Set(['UserProfile', 'Feedback']);
 
 /** Keep the contract studio client focused while retaining backend RBAC. */
 const filterPlatformMenus = (menus: Api.System.Menu[]): Api.System.Menu[] =>
@@ -159,7 +168,7 @@ const buildMenuData = (menuList: Api.System.Menu[]): UserMenuData => {
     }
   });
 
-  // 平台自带的小工具分组不依赖后端菜单表，确保所有登录用户都能直接使用。
+  // 平台自带的小工具入口不依赖后端菜单表，确保所有登录用户都能直接使用。
   const localGadgetItems: MenuItem[] = [
     {
       itemKey: "GadgetQrCode",
@@ -176,11 +185,11 @@ const buildMenuData = (menuList: Api.System.Menu[]): UserMenuData => {
       text: "大屏文字",
       url: "/gadgets/big-screen-text",
     },
-      {
-        itemKey: "GadgetCutoutGrid",
-        text: "抠人九宫格",
-        url: "/gadgets/cutout-grid",
-      },
+    {
+      itemKey: "GadgetCutoutGrid",
+      text: "抠人九宫格",
+      url: "/gadgets/cutout-grid",
+    },
   ];
   const localGadgetKeys = new Set([
     "GadgetsGroup",
@@ -194,27 +203,72 @@ const buildMenuData = (menuList: Api.System.Menu[]): UserMenuData => {
       items.splice(index, 1);
     }
   }
-  items.push({
+  localGadgetItems.forEach((item) => {
+    if (item.url) urlByKey[item.itemKey] = item.url;
+  });
+
+  // 主导航只保留四个高频创作入口，其余已授权工具统一折叠进「小工具」。
+  // 这个重排只影响展示顺序，不移除后端返回的权限项。
+  const primaryKeySet = new Set<string>(PRIMARY_MENU_ORDER);
+  const primaryByKey = new Map(
+    items
+      .filter((item) => primaryKeySet.has(item.itemKey))
+      .map((item) => [item.itemKey, item])
+  );
+  const primaryItems = PRIMARY_MENU_ORDER
+    .map((key) => primaryByKey.get(key))
+    .filter((item): item is MenuItem => Boolean(item));
+
+  const toolItems: MenuItem[] = [];
+  const standaloneItems: MenuItem[] = [];
+  let feedbackItem: MenuItem | undefined;
+  items.forEach((item) => {
+    if (primaryKeySet.has(item.itemKey)) return;
+    if (item.itemKey === "Feedback") {
+      feedbackItem = item;
+      return;
+    }
+    if (STANDALONE_MENU_KEYS.has(item.itemKey)) {
+      standaloneItems.push(item);
+      return;
+    }
+    toolItems.push(item);
+  });
+
+  const gadgetItems = [...toolItems, ...localGadgetItems];
+  const gadgetGroup: MenuItem = {
     itemKey: "GadgetsGroup",
     icon: getMenuFallbackIcon("GadgetsGroup"),
     text: "小工具",
-    items: localGadgetItems,
-  });
-  localGadgetItems.forEach((item) => {
-    if (item.url) urlByKey[item.itemKey] = item.url;
-    parentByKey[item.itemKey] = "GadgetsGroup";
-  });
+    items: gadgetItems,
+  };
 
-  // 反馈意见是全局能力，不依赖后台菜单授权，所有登录用户都能看到。
-  if (!items.some((item) => item.itemKey === "Feedback" || item.url === "/feedback")) {
-    items.push({
+  if (!feedbackItem) {
+    feedbackItem = {
       itemKey: "Feedback",
       icon: getMenuFallbackIcon("Feedback"),
       text: "反馈意见",
       url: "/feedback",
-    });
+    };
     urlByKey.Feedback = "/feedback";
   }
+
+  items.splice(
+    0,
+    items.length,
+    ...primaryItems,
+    gadgetGroup,
+    ...standaloneItems,
+    feedbackItem
+  );
+
+  // 重建分组后的父级关系，保证当前路由位于小工具子菜单时能自动展开。
+  primaryItems.forEach((item) => delete parentByKey[item.itemKey]);
+  standaloneItems.forEach((item) => delete parentByKey[item.itemKey]);
+  delete parentByKey[feedbackItem.itemKey];
+  gadgetItems.forEach((item) => {
+    parentByKey[item.itemKey] = "GadgetsGroup";
+  });
 
   // 只有一级菜单显示图标；所有子菜单（设置、纺织订单、小玩意等下面的项）
   // 都只显示文字，避免手机抽屉和桌面侧边栏在子级重复堆图标。

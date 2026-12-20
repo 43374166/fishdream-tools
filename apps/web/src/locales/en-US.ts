@@ -105,7 +105,7 @@ const enUS: DeepString<typeof zhCN> = {
     GadgetCutoutGrid: 'Cutout Grid',
     WechatArticle: 'WeChat Article AI',
     DataAnalysis: 'Data Analysis',
-    PhotoPlan: 'Story Photo Planner',
+    PhotoPlan: 'Photo Planner',
     VideoPlan: 'Video Planner',
     Setting: 'Settings',
     System: 'System',

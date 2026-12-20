@@ -21,19 +21,14 @@ type NavItem = {
 
 const DEFAULT_NAV_ITEMS: NavItem[] = [
   {
-    itemKey: "ContractManagement",
-    text: "合同管理",
-    url: "/contracts",
+    itemKey: "PhotoPlan",
+    text: "拍照策划",
+    url: "/photo-plan",
   },
   {
-    itemKey: "ContractReview",
-    text: "合同审计",
-    url: "/contract-review",
-  },
-  {
-    itemKey: "MindMap",
-    text: "思维导图",
-    url: "/mind-map",
+    itemKey: "VideoPlan",
+    text: "视频策划",
+    url: "/video-plan",
   },
   {
     itemKey: "MarkdownImage",
@@ -46,19 +41,39 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
     url: "/markdown-document",
   },
   {
-    itemKey: "PptGenerator",
-    text: "PPT制作",
-    url: "/ppt-generator",
-  },
-  {
-    itemKey: "WechatArticle",
-    text: "公众号 AI 排版",
-    url: "/wechat-article",
-  },
-  {
     itemKey: "GadgetsGroup",
     text: "小工具",
     items: [
+      {
+        itemKey: "ContractManagement",
+        text: "合同管理",
+        url: "/contracts",
+      },
+      {
+        itemKey: "ContractReview",
+        text: "合同审计",
+        url: "/contract-review",
+      },
+      {
+        itemKey: "MindMap",
+        text: "思维导图",
+        url: "/mind-map",
+      },
+      {
+        itemKey: "PptGenerator",
+        text: "PPT制作",
+        url: "/ppt-generator",
+      },
+      {
+        itemKey: "WechatArticle",
+        text: "公众号 AI 排版",
+        url: "/wechat-article",
+      },
+      {
+        itemKey: "DataAnalysis",
+        text: "数据分析",
+        url: "/data-analysis",
+      },
       {
         itemKey: "GadgetQrCode",
         text: "二维码生成",
@@ -74,11 +89,11 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
         text: "大屏文字",
         url: "/gadgets/big-screen-text",
       },
-        {
-          itemKey: "GadgetCutoutGrid",
-          text: "抠人九宫格",
-          url: "/gadgets/cutout-grid",
-        },
+      {
+        itemKey: "GadgetCutoutGrid",
+        text: "抠人九宫格",
+        url: "/gadgets/cutout-grid",
+      },
     ],
   },
   {

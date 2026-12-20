@@ -101,7 +101,7 @@ export default {
     GadgetCutoutGrid: '抠人九宫格',
     WechatArticle: '公众号 AI 排版',
     DataAnalysis: '数据分析',
-    PhotoPlan: '故事感拍照策划',
+    PhotoPlan: '拍照策划',
     VideoPlan: '视频策划',
     Setting: '设置',
     System: '系统管理',
