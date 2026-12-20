@@ -18,7 +18,9 @@ import '../../core/widgets/premium_widgets.dart';
 import '../../core/widgets/segment_bar.dart';
 import 'data/markdown_api.dart';
 import 'data/markdown_image_models.dart';
+import 'data/markdown_import_bridge.dart';
 import 'data/markdown_image_paginator.dart';
+import 'markdown_document_screen.dart';
 import 'widgets/image_library_sheet.dart';
 import 'widgets/markdown_ai_sheet.dart';
 import 'widgets/markdown_canvas.dart';
@@ -28,7 +30,16 @@ import 'widgets/markdown_settings_sheet.dart';
 enum _MarkdownViewMode { edit, preview }
 
 class MarkdownImageScreen extends StatefulWidget {
-  const MarkdownImageScreen({super.key});
+  const MarkdownImageScreen({
+    super.key,
+    this.initialMarkdown,
+    this.importedFrom,
+    this.showBackButton = false,
+  });
+
+  final String? initialMarkdown;
+  final String? importedFrom;
+  final bool showBackButton;
 
   @override
   State<MarkdownImageScreen> createState() => _MarkdownImageScreenState();
@@ -50,11 +61,13 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
   bool _exporting = false;
   String _exportStatus = '';
   double? _exportProgress;
+  ImportedMarkdownPayload? _lastExternalImport;
 
   @override
   void initState() {
     super.initState();
     _markdownController.addListener(_onMarkdownChanged);
+    markdownImageImportRequests.addListener(_onExternalImport);
     unawaited(_restoreState());
   }
 
@@ -63,6 +76,7 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
     _paginateTimer?.cancel();
     _saveTimer?.cancel();
     _markdownController.removeListener(_onMarkdownChanged);
+    markdownImageImportRequests.removeListener(_onExternalImport);
     if (_initialized) {
       unawaited(_persistNow());
     }
@@ -87,12 +101,39 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
         // Corrupted local state falls back to the sample document.
       }
     }
+    final imported = widget.initialMarkdown;
+    final hasImport = imported != null && imported.trim().isNotEmpty;
+    if (hasImport) {
+      state = MarkdownImageState(markdown: imported, settings: state.settings);
+    }
     if (!mounted) return;
     _markdownController.text = state.markdown;
     _settings = state.settings;
     _initialized = true;
-    _dirty = false;
+    _dirty = hasImport;
     _recomputePages();
+    if (hasImport) {
+      await _persistNow();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _showMessage('已导入 ${widget.importedFrom ?? '策划'} 内容');
+        }
+      });
+    }
+  }
+
+  void _onExternalImport() {
+    final payload = markdownImageImportRequests.value;
+    if (!mounted ||
+        payload == null ||
+        identical(payload, _lastExternalImport)) {
+      return;
+    }
+    _lastExternalImport = payload;
+    _setMarkdown(payload.markdown);
+    _saveTimer?.cancel();
+    unawaited(_persistNow());
+    _showMessage('已导入 ${payload.source} 内容');
   }
 
   void _onMarkdownChanged() {
@@ -129,16 +170,14 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
   }
 
   Future<void> _persistNow() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _stateKey,
-      jsonEncode(
-        MarkdownImageState(
-          markdown: _markdownController.text,
-          settings: _settings,
-        ).toJson(),
-      ),
+    final snapshot = jsonEncode(
+      MarkdownImageState(
+        markdown: _markdownController.text,
+        settings: _settings,
+      ).toJson(),
     );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_stateKey, snapshot);
     if (mounted && _dirty) {
       setState(() => _dirty = false);
     }
@@ -333,6 +372,18 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
     if (markdown == null || markdown.trim().isEmpty) return;
     _setMarkdown(markdown);
     _showMessage('AI 结果已应用到编辑器');
+  }
+
+  Future<void> _openDocument() async {
+    _editorFocus.unfocus();
+    await pushPremium(
+      context,
+      MarkdownDocumentScreen(
+        initialMarkdown: _markdownController.text,
+        importedFrom: 'MD 转图',
+        showBackButton: true,
+      ),
+    );
   }
 
   void _openImmersivePreview(int initialIndex) {
@@ -591,9 +642,23 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 12, 10, 8),
+                    padding: EdgeInsets.fromLTRB(
+                      widget.showBackButton ? 8 : 18,
+                      12,
+                      10,
+                      8,
+                    ),
                     child: Row(
                       children: [
+                        if (widget.showBackButton)
+                          IconButton(
+                            tooltip: '返回',
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 19,
+                            ),
+                          ),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -659,6 +724,7 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
                           onSelected: (value) {
                             if (value == 'appearance') _openSettings();
                             if (value == 'ai') _openAi();
+                            if (value == 'document') _openDocument();
                             if (value == 'copy') _copyMarkdown();
                             if (value == 'import') _importFile();
                             if (value == 'clear') _clearContent();
@@ -669,6 +735,10 @@ class _MarkdownImageScreenState extends State<MarkdownImageScreen> {
                               child: Text('主题与外观'),
                             ),
                             PopupMenuItem(value: 'ai', child: Text('AI 助手')),
+                            PopupMenuItem(
+                              value: 'document',
+                              child: Text('转到 MD 文档'),
+                            ),
                             PopupMenuItem(
                               value: 'copy',
                               child: Text('复制 Markdown'),

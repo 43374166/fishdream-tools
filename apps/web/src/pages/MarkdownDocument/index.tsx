@@ -32,6 +32,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { JwtHelper } from '@/utils/jwt';
 import MarkdownAIAssistant from '@/components/MarkdownAI';
 import { PHOTOGRAPHY_PLAN_TEMPLATE } from '@/common/photographyPlanTemplate';
+import type { PlanMarkdownImportState } from '@/common/planMarkdown';
 import { getToken } from '@/utils/storage';
 import { enhanceMarkdownImages } from '@/utils/markdownImages';
 
@@ -423,8 +424,14 @@ const TEMPLATES = [
 const MarkdownDocumentPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const importState = location.state as PlanMarkdownImportState | null;
+  const importedMarkdown = importState?.importedMarkdown?.trim()
+    ? importState.importedMarkdown
+    : '';
   const initial = useMemo(loadDocumentState, []);
-  const [markdown, setMarkdown] = useState(initial.markdown);
+  const [markdown, setMarkdown] = useState(
+    importedMarkdown || initial.markdown
+  );
   const [settings, setSettings] = useState(initial.settings);
   const [html, setHtml] = useState('');
   const [rendering, setRendering] = useState(false);
@@ -454,6 +461,18 @@ const MarkdownDocumentPage: React.FC = () => {
       settings,
     });
   }, [markdown, settings]);
+
+  useEffect(() => {
+    const incoming = location.state as PlanMarkdownImportState | null;
+    if (!incoming?.importedMarkdown?.trim()) return;
+    Toast.success(
+      `已导入${incoming.importedSource || '策划'}内容，可直接排版导出文档`
+    );
+    navigate(`${location.pathname}${location.search}`, {
+      replace: true,
+      state: null,
+    });
+  }, [location.pathname, location.search, location.state, navigate]);
 
   useEffect(() => {
     let active = true;

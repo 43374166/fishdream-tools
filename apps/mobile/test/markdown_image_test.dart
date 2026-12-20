@@ -8,6 +8,8 @@ import 'package:multi_ai_platform/core/theme/theme_store.dart';
 import 'package:multi_ai_platform/features/markdown/data/markdown_api.dart';
 import 'package:multi_ai_platform/features/markdown/data/markdown_image_models.dart';
 import 'package:multi_ai_platform/features/markdown/data/markdown_image_paginator.dart';
+import 'package:multi_ai_platform/features/markdown/data/markdown_import_bridge.dart';
+import 'package:multi_ai_platform/features/markdown/markdown_document_screen.dart';
 import 'package:multi_ai_platform/features/markdown/markdown_image_screen.dart';
 import 'package:multi_ai_platform/features/markdown/widgets/markdown_canvas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -229,5 +231,103 @@ $code
     });
     expect(bytes, isNotNull);
     expect(bytes!.length, greaterThan(1000));
+  });
+
+  testWidgets('markdown image screen accepts a one-click plan import', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(
+          brightness: Brightness.light,
+          palette: appPalettes.first,
+          radiusStyle: AppRadiusStyle.soft,
+        ),
+        home: const MarkdownImageScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    requestMarkdownImageImport(
+      markdown: '# 导入测试\n\n这是从策划导入的内容。',
+      source: '测试策划',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField).first);
+    expect(field.controller?.text, contains('# 导入测试'));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('markdown_image_state_v1'), contains('导入测试'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('markdown document screen renders and edits imported Markdown', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(
+          brightness: Brightness.light,
+          palette: appPalettes.first,
+          radiusStyle: AppRadiusStyle.soft,
+        ),
+        home: const MarkdownDocumentScreen(
+          initialMarkdown: '# 导入文档\n\n这是策划生成的文档正文。',
+          importedFrom: '测试策划',
+          showBackButton: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MD 转文档'), findsOneWidget);
+    expect(find.text('Word'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('编辑 Markdown'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller?.text, contains('# 导入文档'));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('markdown_document_state_v1'), contains('导入文档'));
+  });
+
+  testWidgets('markdown document screen fits a narrow dark phone', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(320 * 3, 568 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(
+          brightness: Brightness.dark,
+          palette: appPalettes.first,
+          radiusStyle: AppRadiusStyle.soft,
+        ),
+        home: const MarkdownDocumentScreen(
+          initialMarkdown: '# 窄屏文档\n\n这是一段适配暗色模式的正文。',
+          importedFrom: '测试策划',
+          showBackButton: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MD 转文档'), findsOneWidget);
+    expect(find.text('Word'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

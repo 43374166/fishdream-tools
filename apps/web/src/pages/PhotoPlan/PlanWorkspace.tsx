@@ -6,6 +6,8 @@ import React, {
   useState,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { photoPlanToMarkdown } from '@/common/planMarkdown';
+import PlanMarkdownImportActions from '@/components/PlanMarkdownImportActions';
 import { getAction } from './actionLibrary';
 import {
   prepareReferenceImage,
@@ -164,6 +166,10 @@ const PlanWorkspace: React.FC<Props> = ({
     [initialBaseProject, initialProject]
   );
   const [project, setProject] = useState<ProjectDoc>(initialDoc);
+  const exportMarkdown = useMemo(
+    () => photoPlanToMarkdown(project),
+    [project]
+  );
   const [baseProject, setBaseProject] = useState<ProjectDoc>(initialBaseDoc);
   const [revision, setRevision] = useState(initialRevision);
   const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
@@ -932,6 +938,10 @@ const PlanWorkspace: React.FC<Props> = ({
               ＋ 新建
             </button>
           )}
+          <PlanMarkdownImportActions
+            markdown={exportMarkdown}
+            sourceLabel={`拍照策划《${project.title}》`}
+          />
           <button
             type="button"
             className="pp-button is-ghost pp-immersive-enter"

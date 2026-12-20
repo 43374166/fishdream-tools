@@ -4,6 +4,7 @@ import 'package:multi_ai_platform/core/theme/app_theme.dart';
 import 'package:multi_ai_platform/core/theme/theme_store.dart';
 import 'package:multi_ai_platform/core/widgets/motion.dart';
 import 'package:multi_ai_platform/features/plan/utils/plan_conditions.dart';
+import 'package:multi_ai_platform/features/plan/utils/plan_markdown.dart';
 import 'package:multi_ai_platform/features/video/data/video_plan_models.dart';
 import 'package:multi_ai_platform/features/video/data/video_plan_offline_store.dart';
 import 'package:multi_ai_platform/features/video/data/video_plan_template.dart';
@@ -124,6 +125,26 @@ void main() {
         project.shots.first.blocking.toJson(),
       );
     });
+
+    test(
+      'video plan exports blocking, dialogue and shooting notes to Markdown',
+      () {
+        final project = createLocalVideoTemplate(sampleInput());
+        final markdown = buildVideoPlanMarkdown(project);
+
+        expect(markdown, contains('# 雨夜校园重逢'));
+        expect(markdown, contains('## 项目设定'));
+        expect(markdown, contains('## 角色设定'));
+        expect(markdown, contains('## 分镜与现场执行'));
+        expect(markdown, contains('### 第 1 场'));
+        expect(markdown, contains('#### 镜头 01'));
+        expect(markdown, contains('**相机站位**'));
+        expect(markdown, contains('**人物站位**'));
+        expect(markdown, contains('**台词**'));
+        expect(markdown, contains('**声音设计**'));
+        expect(markdown, contains('**构图与调度提示**'));
+      },
+    );
   });
 
   group('Video plan offline store', () {
@@ -229,6 +250,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('现场拍摄进度'), findsOneWidget);
+  });
+
+  testWidgets('video workspace imports plan content into document tool', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final detail = sampleDetail();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(
+          brightness: Brightness.light,
+          palette: appPalettes.first,
+          radiusStyle: AppRadiusStyle.soft,
+        ),
+        home: VideoPlanWorkspace(
+          initialDetail: detail,
+          cachedBaseProject: detail.project,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final documentImport = find.text('导入文档');
+    expect(documentImport, findsOneWidget);
+    await tester.ensureVisible(documentImport);
+    await tester.tap(documentImport);
+    await tester.pumpAndSettle();
+    expect(find.text('MD 转文档'), findsOneWidget);
+    expect(find.text('Word'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString('markdown_document_state_v1'),
+      contains('## 分镜与现场执行'),
+    );
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    final imageImport = find.text('导入转图');
+    await tester.ensureVisible(imageImport);
+    await tester.tap(imageImport);
+    await tester.pumpAndSettle();
+    expect(find.text('MD 转图'), findsOneWidget);
+    final imageRaw = prefs.getString('markdown_image_state_v1');
+    expect(imageRaw, isNotNull);
+    expect(imageRaw, contains('## 分镜与现场执行'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('video shot editor saves blocking and dialogue-compatible data', (

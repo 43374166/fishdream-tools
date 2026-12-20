@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { videoPlanToMarkdown } from '@/common/planMarkdown';
+import PlanMarkdownImportActions from '@/components/PlanMarkdownImportActions';
 import PlanPalettePicker from '../PhotoPlan/components/PlanPalettePicker';
 import { registerPlanServiceWorker } from '../PhotoPlan/pwa';
 import {
@@ -134,6 +136,10 @@ const VideoPlanWorkspace: React.FC<Props> = ({
   const [fieldLight, setFieldLight] = useState(() => { try { return localStorage.getItem(FIELD_THEME_KEY) === 'light'; } catch { return false; } });
 
   const projectRef = useRef(project);
+  const exportMarkdown = useMemo(
+    () => videoPlanToMarkdown(project),
+    [project]
+  );
   const baseRef = useRef(initialBase);
   const revisionRef = useRef(revision);
   const updatedRef = useRef(updatedAt);
@@ -482,6 +488,10 @@ const VideoPlanWorkspace: React.FC<Props> = ({
             {permission === 'owner' && <button type="button" className="pp-button is-primary" onClick={() => setShareVisible(true)}>分享 / 二维码</button>}
             {onOpenProjects && permission === 'owner' && <button type="button" className="pp-button is-ghost" onClick={onOpenProjects}>切换项目</button>}
             {onNewPlan && permission === 'owner' && <button type="button" className="pp-button is-ghost" onClick={onNewPlan}>＋ 新建</button>}
+            <PlanMarkdownImportActions
+              markdown={exportMarkdown}
+              sourceLabel={`视频策划《${project.title}》`}
+            />
             <button type="button" className="pp-button is-ghost pp-immersive-enter" onClick={() => setImmersive(true)}>沉浸模式</button>
           </div>
         </header>

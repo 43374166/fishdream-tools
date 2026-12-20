@@ -44,6 +44,7 @@ dependencies:
   image_picker: ^1.2.0
   intl: ^0.20.2
   lunar: ^1.8.0
+  markdown: ^7.4.0
   mobile_scanner: ^7.0.1
   path_provider: ^2.1.5
   pointycastle: ^3.9.1

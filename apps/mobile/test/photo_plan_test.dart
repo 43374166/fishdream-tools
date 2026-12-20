@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:multi_ai_platform/features/plan/photo_plan_workspace.dart';
 import 'package:multi_ai_platform/features/plan/utils/plan_conditions.dart';
 import 'package:multi_ai_platform/features/plan/utils/photo_shot_copy.dart';
 import 'package:multi_ai_platform/features/plan/utils/photo_upload.dart';
+import 'package:multi_ai_platform/features/plan/utils/plan_markdown.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_editor_sheets.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_generate_sheet.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_reference_image.dart';
@@ -250,6 +252,38 @@ void main() {
         ),
         isTrue,
       );
+    });
+
+    test('photo plan exports complete Markdown with example images', () {
+      final project = createLocalPhotoTemplate(sampleInput());
+      final withImage = project.copyWith(
+        assets: const {
+          'asset_1': PhotoAsset(
+            id: 'asset_1',
+            url: '/uploads/photo-plan/example.jpg',
+          ),
+        },
+        shots: [
+          project.shots.first.copyWith(referenceAssetId: 'asset_1'),
+          ...project.shots.skip(1),
+        ],
+      );
+      final markdown = buildPhotoPlanMarkdown(withImage);
+
+      expect(markdown, contains('# 夏日海边的告别'));
+      expect(markdown, contains('## 项目设定'));
+      expect(markdown, contains('## 角色卡'));
+      expect(markdown, contains('## 拍摄剧本'));
+      expect(markdown, contains('### 第 1 场'));
+      expect(markdown, contains('#### 动作 01'));
+      expect(
+        markdown,
+        contains('![动作 01 · 站](/uploads/photo-plan/example.jpg)'),
+      );
+      expect(markdown, contains('**模特摆姿**'));
+      expect(markdown, contains('**摄影师怎么拍**'));
+      expect(markdown, contains('35mm'));
+      expect(markdown.indexOf('动作 01'), lessThan(markdown.indexOf('动作 02')));
     });
   });
 
@@ -589,6 +623,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'photo workspace imports into image and document tools in one tap',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final detail = sampleDetail();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(
+            brightness: Brightness.light,
+            palette: appPalettes.first,
+            radiusStyle: AppRadiusStyle.soft,
+          ),
+          home: PhotoPlanWorkspace(
+            initialDetail: detail,
+            cachedBaseProject: detail.project,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final imageImport = find.text('导入转图');
+      expect(imageImport, findsOneWidget);
+      await tester.ensureVisible(imageImport);
+      await tester.tap(imageImport);
+      await tester.pumpAndSettle();
+      expect(find.text('MD 转图'), findsOneWidget);
+      expect(find.byTooltip('返回'), findsOneWidget);
+
+      final prefs = await SharedPreferences.getInstance();
+      final imageState =
+          jsonDecode(prefs.getString('markdown_image_state_v1')!) as Map;
+      expect(imageState['markdown'], contains('## 拍摄剧本'));
+      expect(imageState['markdown'], contains('**模特摆姿**'));
+
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pumpAndSettle();
+
+      final documentImport = find.text('导入文档');
+      await tester.ensureVisible(documentImport);
+      await tester.tap(documentImport);
+      await tester.pumpAndSettle();
+      expect(find.text('MD 转文档'), findsOneWidget);
+      expect(find.text('Word'), findsOneWidget);
+      final documentRaw = prefs.getString('markdown_document_state_v1');
+      expect(documentRaw, isNotNull);
+      expect(documentRaw, contains('## 拍摄剧本'));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('photo generate form returns a valid input on a phone viewport', (
     tester,

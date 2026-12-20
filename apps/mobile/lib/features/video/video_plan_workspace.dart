@@ -6,6 +6,10 @@ import '../../core/api/api_client.dart';
 import '../../core/widgets/motion.dart';
 import '../../core/widgets/premium_widgets.dart';
 import '../../core/widgets/segment_bar.dart';
+import '../markdown/data/markdown_import_bridge.dart';
+import '../markdown/markdown_document_screen.dart';
+import '../markdown/markdown_image_screen.dart';
+import '../plan/utils/plan_markdown.dart';
 import '../plan/widgets/photo_views.dart';
 import '../shared/plan_share_sheet.dart';
 import 'data/video_plan_api.dart';
@@ -331,6 +335,30 @@ class _VideoPlanWorkspaceState extends State<VideoPlanWorkspace>
     );
   }
 
+  void _importPlanMarkdown({required bool document}) {
+    final markdown = buildVideoPlanMarkdown(_project);
+    if (document) {
+      pushPremium(
+        context,
+        MarkdownDocumentScreen(
+          initialMarkdown: markdown,
+          importedFrom: _project.title,
+          showBackButton: true,
+        ),
+      );
+      return;
+    }
+    requestMarkdownImageImport(markdown: markdown, source: _project.title);
+    pushPremium(
+      context,
+      MarkdownImageScreen(
+        initialMarkdown: markdown,
+        importedFrom: _project.title,
+        showBackButton: true,
+      ),
+    );
+  }
+
   Future<void> _openProjectSettings() async {
     final updated = await AppBottomSheet.show<VideoProjectDoc>(
       context: context,
@@ -584,10 +612,19 @@ class _VideoPlanWorkspaceState extends State<VideoPlanWorkspace>
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
+              if (value == 'mdImage') {
+                _importPlanMarkdown(document: false);
+              }
+              if (value == 'mdDocument') {
+                _importPlanMarkdown(document: true);
+              }
               if (value == 'settings') _openProjectSettings();
               if (value == 'sync') _syncNow();
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'mdImage', child: Text('导入 MD 转图')),
+              PopupMenuItem(value: 'mdDocument', child: Text('导入 MD 转文档')),
+              PopupMenuDivider(),
               PopupMenuItem(value: 'settings', child: Text('项目设定')),
               PopupMenuItem(value: 'sync', child: Text('立即同步')),
             ],
@@ -607,6 +644,10 @@ class _VideoPlanWorkspaceState extends State<VideoPlanWorkspace>
                   child: _VideoHero(
                     project: _project,
                     shareEnabled: _shareStatus.enabled,
+                    onImportMarkdownImage: () =>
+                        _importPlanMarkdown(document: false),
+                    onImportMarkdownDocument: () =>
+                        _importPlanMarkdown(document: true),
                   ),
                 ),
               ),
@@ -697,10 +738,17 @@ class _VideoPlanWorkspaceState extends State<VideoPlanWorkspace>
 }
 
 class _VideoHero extends StatelessWidget {
-  const _VideoHero({required this.project, required this.shareEnabled});
+  const _VideoHero({
+    required this.project,
+    required this.shareEnabled,
+    required this.onImportMarkdownImage,
+    required this.onImportMarkdownDocument,
+  });
 
   final VideoProjectDoc project;
   final bool shareEnabled;
+  final VoidCallback onImportMarkdownImage;
+  final VoidCallback onImportMarkdownDocument;
 
   @override
   Widget build(BuildContext context) {
@@ -824,7 +872,74 @@ class _VideoHero extends StatelessWidget {
               backgroundColor: Colors.white.withValues(alpha: 0.18),
             ),
           ),
+          const SizedBox(height: 13),
+          Row(
+            children: [
+              Expanded(
+                child: _VideoHeroImportButton(
+                  icon: Icons.auto_awesome_mosaic_outlined,
+                  label: '导入转图',
+                  onTap: onImportMarkdownImage,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _VideoHeroImportButton(
+                  icon: Icons.description_outlined,
+                  label: '导入文档',
+                  onTap: onImportMarkdownDocument,
+                ),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _VideoHeroImportButton extends StatelessWidget {
+  const _VideoHeroImportButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: Colors.white),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

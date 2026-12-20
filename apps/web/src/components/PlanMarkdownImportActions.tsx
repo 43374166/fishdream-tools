@@ -1,0 +1,50 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { IconFile, IconImage } from '@douyinfe/semi-icons';
+import type { PlanMarkdownImportState } from '@/common/planMarkdown';
+
+interface Props {
+  markdown: string;
+  sourceLabel: string;
+}
+
+const PlanMarkdownImportActions: React.FC<Props> = ({
+  markdown,
+  sourceLabel,
+}) => {
+  const navigate = useNavigate();
+
+  const importTo = (path: '/markdown-image' | '/markdown-document') => {
+    const state: PlanMarkdownImportState = {
+      importedMarkdown: markdown,
+      importedSource: sourceLabel,
+      importedAt: Date.now(),
+    };
+    navigate(path, { state });
+  };
+
+  return (
+    <div className="pp-import-actions" aria-label="一键导入 Markdown 工具">
+      <button
+        type="button"
+        className="pp-import-btn"
+        title="一键导入到 MD 转图"
+        onClick={() => importTo('/markdown-image')}
+      >
+        <IconImage size="small" />
+        <span className="pp-import-label">MD 转图</span>
+      </button>
+      <button
+        type="button"
+        className="pp-import-btn"
+        title="一键导入到 MD 转文档"
+        onClick={() => importTo('/markdown-document')}
+      >
+        <IconFile size="small" />
+        <span className="pp-import-label">转文档</span>
+      </button>
+    </div>
+  );
+};
+
+export default PlanMarkdownImportActions;
