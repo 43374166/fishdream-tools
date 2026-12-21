@@ -50,6 +50,7 @@ import ProjectSettingsModal from './components/ProjectSettingsModal';
 import RoleEditorModal from './components/RoleEditorModal';
 import SceneEditorModal from './components/SceneEditorModal';
 import { getPlanQuotaWorkspaceText } from '@/components/MembershipEntitlement';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 
 interface Props {
   initialProject: ProjectDoc;
@@ -60,6 +61,7 @@ interface Props {
   initialExpiresAt?: number;
   permission: PlanPermission;
   scope: string;
+  guestMode?: boolean;
   shareToken?: string;
   nickname?: string;
   initialShareStatus?: ShareStatus;
@@ -122,7 +124,8 @@ function createNewShot(project: ProjectDoc, sceneId: string): Shot {
   };
 }
 
-function syncLabel(state: SyncState, online: boolean): string {
+function syncLabel(state: SyncState, online: boolean, guestMode = false): string {
+  if (guestMode) return '游客模式 · 本地已保存';
   if (!online) return '离线使用 · 本地已保存';
   switch (state) {
     case 'saving':
@@ -147,6 +150,7 @@ const PlanWorkspace: React.FC<Props> = ({
   initialExpiresAt,
   permission,
   scope,
+  guestMode = false,
   shareToken,
   nickname,
   initialShareStatus,
@@ -160,6 +164,7 @@ const PlanWorkspace: React.FC<Props> = ({
   onNewPlan,
 }) => {
   const navigate = useNavigate();
+  const { requireLogin } = useLoginGuard();
   const initialDoc = useMemo(() => safeProject(initialProject), [initialProject]);
   const initialBaseDoc = useMemo(
     () => safeProject(initialBaseProject || initialProject),
@@ -230,7 +235,7 @@ const PlanWorkspace: React.FC<Props> = ({
   const workspaceBodyRef = useRef<HTMLDivElement | null>(null);
 
   const editable = permission !== 'read';
-  const canManageAssets = permission === 'owner';
+  const canManageAssets = permission === 'owner' && !guestMode;
 
   const notify = useCallback(
     (type: NoticeState['type'], text: string, duration = 3200) => {
@@ -298,7 +303,7 @@ const PlanWorkspace: React.FC<Props> = ({
       strategy: 'reject' | 'merge' | 'overwrite' = 'reject',
       silent = false
     ): Promise<boolean> => {
-      if (!editable || savingRef.current) return false;
+      if (!editable || savingRef.current || guestMode) return false;
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setOnline(false);
         setSyncState('offline');
@@ -406,7 +411,7 @@ const PlanWorkspace: React.FC<Props> = ({
         savingRef.current = false;
       }
     },
-    [editable, notify, onSyncSuccess, saveSnapshot, scope, shareToken]
+    [editable, guestMode, notify, onSyncSuccess, saveSnapshot, scope, shareToken]
   );
 
   const scheduleSync = useCallback(() => {
@@ -423,19 +428,25 @@ const PlanWorkspace: React.FC<Props> = ({
       const next = safeProject(updater(projectRef.current));
       projectRef.current = next;
       setProject(next);
-      queueMutation(
-        next,
-        revisionRef.current,
-        baseProjectRef.current
-      );
+      if (!guestMode) {
+        queueMutation(
+          next,
+          revisionRef.current,
+          baseProjectRef.current
+        );
+      }
       saveSnapshot(next, revisionRef.current, baseProjectRef.current, true);
       const browserOnline =
         typeof navigator === 'undefined' ? true : navigator.onLine;
       setOnline(browserOnline);
+      if (guestMode) {
+        setSyncState('synced');
+        return;
+      }
       setSyncState(browserOnline ? 'dirty' : 'offline');
       if (browserOnline) scheduleSync();
     },
-    [editable, queueMutation, saveSnapshot, scheduleSync]
+    [editable, guestMode, queueMutation, saveSnapshot, scheduleSync]
   );
 
   const patchShot = useCallback(
@@ -770,7 +781,7 @@ const PlanWorkspace: React.FC<Props> = ({
     void cacheProjectAssets(initialDoc, (done, total) => {
       if (total > 0) setCacheProgress(`${done}/${total}`);
     }).finally(() => setCacheProgress(''));
-    if (initialDirty) {
+    if (initialDirty && !guestMode) {
       void syncNow('reject', true);
     }
     return () => {
@@ -784,7 +795,7 @@ const PlanWorkspace: React.FC<Props> = ({
   useEffect(() => {
     const handleOnline = () => {
       setOnline(true);
-      if (permissionRef.current !== 'read') {
+      if (permissionRef.current !== 'read' && !guestMode) {
         setSyncState((state) =>
           state === 'offline' || state === 'error' ? 'dirty' : state
         );
@@ -801,7 +812,7 @@ const PlanWorkspace: React.FC<Props> = ({
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [syncNow]);
+  }, [guestMode, syncNow]);
 
   useEffect(() => {
     document.body.classList.toggle('pp-immersive-active', immersive);
@@ -849,7 +860,8 @@ const PlanWorkspace: React.FC<Props> = ({
           : syncState === 'dirty'
             ? 'dirty'
             : 'synced';
-  const showManualSave = editable && syncTone !== 'synced' && syncTone !== 'saving';
+  const showManualSave =
+    editable && !guestMode && syncTone !== 'synced' && syncTone !== 'saving';
 
   return (
     <div className={`pp-workspace pp-permission-${permission}`}>
@@ -908,7 +920,7 @@ const PlanWorkspace: React.FC<Props> = ({
           <span className={`pp-sync-pill is-${syncTone}`} title={updatedAt ? `最近更新：${updatedAt}` : ''}>
             <i />
             <span className="pp-sync-pill__text">
-              {syncLabel(syncState, online)}
+              {syncLabel(syncState, online, guestMode)}
               {cacheProgress && <small> · 参考图 {cacheProgress}</small>}
             </span>
           </span>
@@ -926,7 +938,13 @@ const PlanWorkspace: React.FC<Props> = ({
             <button
               type="button"
               className="pp-button is-primary"
-              onClick={() => setShareVisible(true)}
+              onClick={() => {
+                if (guestMode) {
+                  requireLogin('分享和导出策划');
+                  return;
+                }
+                setShareVisible(true);
+              }}
             >
               分享 / 二维码
             </button>
@@ -944,6 +962,11 @@ const PlanWorkspace: React.FC<Props> = ({
           <PlanMarkdownImportActions
             markdown={exportMarkdown}
             sourceLabel={`拍照策划《${project.title}》`}
+            onBeforeImport={
+              guestMode
+                ? () => requireLogin('导出策划内容')
+                : undefined
+            }
           />
           <button
             type="button"
@@ -1078,7 +1101,7 @@ const PlanWorkspace: React.FC<Props> = ({
         onDelete={deleteScene}
       />
 
-      {permission === 'owner' && (
+      {permission === 'owner' && !guestMode && (
         <ShareDialog
           visible={shareVisible}
           projectId={project.id}

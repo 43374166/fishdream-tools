@@ -33,6 +33,7 @@ import { JwtHelper } from '@/utils/jwt';
 import MarkdownAIAssistant from '@/components/MarkdownAI';
 import { PHOTOGRAPHY_PLAN_TEMPLATE } from '@/common/photographyPlanTemplate';
 import type { PlanMarkdownImportState } from '@/common/planMarkdown';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 import { getToken } from '@/utils/storage';
 import { enhanceMarkdownImages } from '@/utils/markdownImages';
 
@@ -424,6 +425,7 @@ const TEMPLATES = [
 const MarkdownDocumentPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { authed, requireLogin } = useLoginGuard();
   const importState = location.state as PlanMarkdownImportState | null;
   const importedMarkdown = importState?.importedMarkdown?.trim()
     ? importState.importedMarkdown
@@ -526,6 +528,7 @@ const MarkdownDocumentPage: React.FC = () => {
   };
 
   const exportWord = async () => {
+    if (!requireLogin('导出 Word 文档')) return;
     if (!markdown.trim() || !articleRef.current || !previewRef.current) {
       Toast.warning('请先输入需要转换的 Markdown 内容');
       return;
@@ -632,6 +635,7 @@ const MarkdownDocumentPage: React.FC = () => {
   };
 
   const exportPdf = async () => {
+    if (!requireLogin('导出 PDF 文档')) return;
     if (!markdown.trim() || !articleRef.current || !previewRef.current) {
       Toast.warning('请先输入需要转换的 Markdown 内容');
       return;
@@ -700,6 +704,7 @@ const MarkdownDocumentPage: React.FC = () => {
   };
 
   const exportMarkdown = () => {
+    if (!requireLogin('导出 Markdown')) return;
     downloadBlob(
       new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
       `${safeFileName(documentTitle)}.md`
@@ -708,6 +713,7 @@ const MarkdownDocumentPage: React.FC = () => {
   };
 
   const printDocument = () => {
+    if (!requireLogin('打印 / 导出文档')) return;
     if (!articleRef.current) return;
     const printWindow = window.open('', '_blank', 'noopener,noreferrer');
     if (!printWindow) {
@@ -850,7 +856,9 @@ const MarkdownDocumentPage: React.FC = () => {
             <div>
               <strong>Markdown 编辑</strong>
               <Text type="tertiary" size="small">
-                支持 GFM、公式、代码、表格和 Mermaid
+                {authed
+                  ? '支持 GFM、公式、代码、表格和 Mermaid'
+                  : '支持 GFM、公式、代码、表格和 Mermaid；游客可编辑预览，AI 与导出需登录'}
               </Text>
             </div>
             <div className="md-doc-panel-actions">

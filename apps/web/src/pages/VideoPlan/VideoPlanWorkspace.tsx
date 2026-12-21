@@ -36,6 +36,7 @@ import VideoRoleEditorModal from './components/VideoRoleEditorModal';
 import VideoSceneEditorModal from './components/VideoSceneEditorModal';
 import VideoShareDialog from './components/VideoShareDialog';
 import { getPlanQuotaWorkspaceText } from '@/components/MembershipEntitlement';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 
 interface Props {
   initialProject: ProjectDoc;
@@ -46,6 +47,7 @@ interface Props {
   initialExpiresAt?: number;
   permission: PlanPermission;
   scope: string;
+  guestMode?: boolean;
   shareToken?: string;
   nickname?: string;
   initialShareStatus?: ShareStatus;
@@ -101,7 +103,8 @@ function newShot(project: ProjectDoc, sceneId?: string): Shot {
   };
 }
 
-function syncLabel(state: SyncState, online: boolean): string {
+function syncLabel(state: SyncState, online: boolean, guestMode = false): string {
+  if (guestMode) return '游客模式 · 本地已保存';
   if (!online) return '离线使用 · 本地已保存';
   if (state === 'saving') return '正在同步…';
   if (state === 'dirty') return '有本地修改待保存';
@@ -112,11 +115,12 @@ function syncLabel(state: SyncState, online: boolean): string {
 
 const VideoPlanWorkspace: React.FC<Props> = ({
   initialProject, initialRevision, initialUpdatedAt = '', initialBaseProject,
-  initialDirty = false, initialExpiresAt, permission, scope, shareToken, nickname,
+  initialDirty = false, initialExpiresAt, permission, scope, guestMode = false, shareToken, nickname,
   quota, paletteId, onPaletteChange, onSyncSuccess, onBack,
   onOpenProjects, onNewPlan,
 }) => {
   const navigate = useNavigate();
+  const { requireLogin } = useLoginGuard();
   const initialDoc = useMemo(() => safeProject(initialProject), [initialProject]);
   const initialBase = useMemo(() => safeProject(initialBaseProject || initialProject), [initialBaseProject, initialProject]);
   const [project, setProject] = useState(initialDoc);
@@ -174,7 +178,7 @@ const VideoPlanWorkspace: React.FC<Props> = ({
   }, [scope]);
 
   const syncNow = useCallback(async (strategy: 'reject' | 'merge' | 'overwrite' = 'reject', silent = false): Promise<boolean> => {
-    if (!editable || savingRef.current) return false;
+    if (!editable || savingRef.current || guestMode) return false;
     if (!navigator.onLine) { setOnline(false); setSyncState('offline'); return false; }
     savingRef.current = true;
     setSyncState('saving');
@@ -248,7 +252,7 @@ const VideoPlanWorkspace: React.FC<Props> = ({
     } finally {
       savingRef.current = false;
     }
-  }, [editable, initialExpiresAt, notify, onSyncSuccess, saveSnapshot, scope, shareToken]);
+  }, [editable, guestMode, initialExpiresAt, notify, onSyncSuccess, saveSnapshot, scope, shareToken]);
 
   const scheduleSync = useCallback(() => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
@@ -263,13 +267,17 @@ const VideoPlanWorkspace: React.FC<Props> = ({
     const next = safeProject(updater(projectRef.current));
     projectRef.current = next;
     setProject(next);
-    queueMutation(next, revisionRef.current, baseRef.current);
+    if (!guestMode) queueMutation(next, revisionRef.current, baseRef.current);
     saveSnapshot(next, revisionRef.current, baseRef.current, true);
     const isOnline = navigator.onLine;
     setOnline(isOnline);
+    if (guestMode) {
+      setSyncState('synced');
+      return;
+    }
     setSyncState(isOnline ? 'dirty' : 'offline');
     if (isOnline) scheduleSync();
-  }, [editable, queueMutation, saveSnapshot, scheduleSync]);
+  }, [editable, guestMode, queueMutation, saveSnapshot, scheduleSync]);
 
   const patchShot = useCallback((id: string, patch: Partial<Shot>) => {
     applyLocal((current) => ({
@@ -419,7 +427,7 @@ const VideoPlanWorkspace: React.FC<Props> = ({
   useEffect(() => {
     void registerPlanServiceWorker();
     saveSnapshot(initialDoc, initialRevision, initialBase, initialDirty);
-    if (initialDirty) void syncNow('reject', true);
+    if (initialDirty && !guestMode) void syncNow('reject', true);
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
@@ -428,12 +436,12 @@ const VideoPlanWorkspace: React.FC<Props> = ({
   }, []);
 
   useEffect(() => {
-    const onOnline = () => { setOnline(true); if (editable) void syncNow('reject', true); };
+    const onOnline = () => { setOnline(true); if (editable && !guestMode) void syncNow('reject', true); };
     const onOffline = () => { setOnline(false); if (editable) setSyncState('offline'); };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); };
-  }, [editable, syncNow]);
+  }, [editable, guestMode, syncNow]);
 
   useEffect(() => {
     document.body.classList.toggle('pp-immersive-active', immersive);
@@ -461,7 +469,7 @@ const VideoPlanWorkspace: React.FC<Props> = ({
   const roleNames = project.roles.map((role) => role.name).join(' · ');
   const sceneNames = project.scenes.map((scene) => scene.name).join(' · ');
   const syncTone = !online || syncState === 'offline' ? 'offline' : syncState === 'saving' ? 'saving' : ['conflict', 'error'].includes(syncState) ? 'error' : syncState === 'dirty' ? 'dirty' : 'synced';
-  const showManualSave = editable && syncTone !== 'synced' && syncTone !== 'saving';
+  const showManualSave = editable && !guestMode && syncTone !== 'synced' && syncTone !== 'saving';
 
   return (
     <div className={`pp-workspace vp-workspace pp-permission-${permission}`}>
@@ -486,15 +494,16 @@ const VideoPlanWorkspace: React.FC<Props> = ({
             <PlanPalettePicker paletteId={paletteId} onChange={onPaletteChange} compact />
             <span className={`pp-sync-pill is-${syncTone}`}>
               <i />
-              <span className="pp-sync-pill__text">{syncLabel(syncState, online)}</span>
+              <span className="pp-sync-pill__text">{syncLabel(syncState, online, guestMode)}</span>
             </span>
             {showManualSave && <button type="button" className="pp-button is-ghost" disabled={syncState === 'saving'} onClick={() => void syncNow('reject', false)}>立即保存</button>}
-            {permission === 'owner' && <button type="button" className="pp-button is-primary" onClick={() => setShareVisible(true)}>分享 / 二维码</button>}
+            {permission === 'owner' && <button type="button" className="pp-button is-primary" onClick={() => { if (guestMode) { requireLogin('分享和导出策划'); return; } setShareVisible(true); }}>分享 / 二维码</button>}
             {onOpenProjects && permission === 'owner' && <button type="button" className="pp-button is-ghost" onClick={onOpenProjects}>切换项目</button>}
             {onNewPlan && permission === 'owner' && <button type="button" className="pp-button is-ghost" onClick={onNewPlan}>＋ 新建</button>}
             <PlanMarkdownImportActions
               markdown={exportMarkdown}
               sourceLabel={`视频策划《${project.title}》`}
+              onBeforeImport={guestMode ? () => requireLogin('导出策划内容') : undefined}
             />
             <button type="button" className="pp-button is-ghost pp-immersive-enter" onClick={() => setImmersive(true)}>沉浸模式</button>
           </div>
@@ -521,7 +530,7 @@ const VideoPlanWorkspace: React.FC<Props> = ({
         {view === 'field' && <VideoFieldView project={project} editable={editable} lightMode={fieldLight} onToggleLightMode={toggleFieldTheme} onPatchShot={patchShot} />}
       </div>
 
-      {quota && permission === 'owner' && view === 'script' && (
+      {quota && permission === 'owner' && !guestMode && view === 'script' && (
         <div className={`pp-quota-note ${quota.member ? 'is-member' : 'is-free'}`}>
           <span>{getPlanQuotaWorkspaceText(quota)}</span>
           <button type="button" onClick={() => navigate('/profile?tab=membership')}>{quota.member ? '会员权益' : '升级会员'}</button>
@@ -532,7 +541,7 @@ const VideoPlanWorkspace: React.FC<Props> = ({
       <VideoProjectSettingsModal visible={projectSettingsVisible} project={project} onClose={() => setProjectSettingsVisible(false)} onSubmit={saveProjectSettings} />
       <VideoRoleEditorModal visible={roleModal.visible} mode={roleModal.mode} role={roleModal.role} canDelete={project.roles.length > 1} onClose={() => setRoleModal({ visible: false, mode: 'edit', role: null })} onSubmit={submitRole} onDelete={deleteRole} />
       <VideoSceneEditorModal visible={sceneModal.visible} mode={sceneModal.mode} scene={sceneModal.scene} canDelete={project.scenes.length > 1} onClose={() => setSceneModal({ visible: false, mode: 'edit', scene: null })} onSubmit={submitScene} onDelete={deleteScene} />
-      {permission === 'owner' && <VideoShareDialog visible={shareVisible} projectId={project.id} projectTitle={project.title} onClose={() => setShareVisible(false)} />}
+      {permission === 'owner' && !guestMode && <VideoShareDialog visible={shareVisible} projectId={project.id} projectTitle={project.title} onClose={() => setShareVisible(false)} />}
 
       {conflict && (
         <div className="pp-modal-backdrop" role="presentation">

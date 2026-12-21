@@ -28,6 +28,7 @@ import type {
   CutoutWorkerRequest,
   CutoutWorkerResponse,
 } from './workerProtocol';
+import { useAuthed } from '@/hooks/useAuthState';
 import {
   EMPTY_TRANSFORM,
   calculateOutputSize,
@@ -51,6 +52,38 @@ type ExportMode = Api.GadgetExport.Mode;
 type GridExportMode = 'single' | 'nine';
 type ExportKind = 'grid' | 'cutout';
 type CutoutStatus = 'idle' | 'running' | 'done' | 'error' | 'skipped';
+
+const GUEST_WATERMARK: Api.GadgetExport.Watermark = {
+  enabled: false,
+  text: '',
+  opacity: 0,
+};
+
+const GUEST_MEMBER_INFO: Api.GadgetExport.MeResponse = {
+  member: {
+    isPro: false,
+    planName: '游客模式',
+    status: 'guest',
+    dailyQuota: -1,
+    usedToday: 0,
+    quotaRemaining: -1,
+  },
+  maxLongEdge: 0,
+  watermark: GUEST_WATERMARK,
+  allowZip: true,
+  freePolicy: {
+    dailyQuota: -1,
+    maxLongEdge: 0,
+    watermark: GUEST_WATERMARK,
+    allowZip: true,
+  },
+  memberPolicy: {
+    dailyQuota: -1,
+    maxLongEdge: 0,
+    watermark: GUEST_WATERMARK,
+    allowZip: true,
+  },
+};
 
 interface LoadedOriginal {
   source: ImageSource;
@@ -102,6 +135,7 @@ const MIN_IMAGE_SIDE = 30;
 
 const CutoutGridPage: React.FC = () => {
   const navigate = useNavigate();
+  const authed = useAuthed();
   const originalRef = useRef<LoadedOriginal | null>(null);
   const sourceFileRef = useRef<File | null>(null);
   const characterCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -167,6 +201,12 @@ const CutoutGridPage: React.FC = () => {
     Boolean(imageMeta) && imageMeta!.height > imageMeta!.width;
 
   const loadMemberConfig = useCallback(async () => {
+    if (!authed) {
+      setMemberInfo(GUEST_MEMBER_INFO);
+      setMemberError('');
+      setMemberLoading(false);
+      return;
+    }
     setMemberLoading(true);
     setMemberError('');
     const { data, error } = await fetchGadgetExportMe();
@@ -182,7 +222,7 @@ const CutoutGridPage: React.FC = () => {
       );
     }
     setMemberLoading(false);
-  }, []);
+  }, [authed]);
 
   useEffect(() => {
     void loadMemberConfig();
@@ -770,6 +810,7 @@ const CutoutGridPage: React.FC = () => {
   };
 
   const applyQuotaRemaining = (quotaRemaining: number) => {
+    if (quotaRemaining < 0) return;
     setMemberInfo((previous) => {
       if (!previous) return previous;
       const safeRemaining = Math.max(0, quotaRemaining);
@@ -787,6 +828,45 @@ const CutoutGridPage: React.FC = () => {
     });
   };
 
+  const authorizeExport = async (
+    data: Api.GadgetExport.AuthorizeRequest
+  ): Promise<{
+    data?: Api.GadgetExport.AuthorizeResponse | null;
+    error?: unknown;
+  }> => {
+    if (!authed) {
+      return {
+        data: {
+          allowed: true,
+          token: 'guest-local-export',
+          maxLongEdge: 0,
+          watermark: GUEST_WATERMARK,
+          allowZip: true,
+          quotaRemaining: -1,
+        },
+      };
+    }
+    return authorizeGadgetExport(data);
+  };
+
+  const confirmExport = async (
+    token: string
+  ): Promise<{
+    data?: Api.GadgetExport.ConfirmResponse | null;
+    error?: unknown;
+  }> => {
+    if (!authed) {
+      return {
+        data: {
+          confirmed: true,
+          quotaRemaining: -1,
+          exportedAt: new Date().toISOString(),
+        },
+      };
+    }
+    return confirmGadgetExport({ token });
+  };
+
   const handleSaveCutout = async () => {
     const original = originalRef.current;
     const layer = characterCanvasRef.current;
@@ -800,7 +880,7 @@ const CutoutGridPage: React.FC = () => {
     clearStoredResults();
 
     try {
-      const authorizeResponse = await authorizeGadgetExport({
+      const authorizeResponse = await authorizeExport({
         mode: 'cutout',
         targetWidth: layer.width,
         targetHeight: layer.height,
@@ -884,9 +964,9 @@ const CutoutGridPage: React.FC = () => {
         'image/png'
       );
       setExportStage('确认保存…');
-      const confirmResponse = await confirmGadgetExport({
-        token: authorization.token,
-      });
+      const confirmResponse = await confirmExport(
+        authorization.token,
+      );
       if (
         confirmResponse.error ||
         !confirmResponse.data?.confirmed
@@ -956,7 +1036,7 @@ const CutoutGridPage: React.FC = () => {
     clearStoredResults();
 
     try {
-      const authorizeResponse = await authorizeGadgetExport({
+      const authorizeResponse = await authorizeExport({
         mode,
         targetWidth: original.width,
         targetHeight: original.height,
@@ -1065,9 +1145,9 @@ const CutoutGridPage: React.FC = () => {
       }
 
       setExportStage('正在确认导出并扣减配额…');
-      const confirmResponse = await confirmGadgetExport({
-        token: authorization.token,
-      });
+      const confirmResponse = await confirmExport(
+        authorization.token,
+      );
       if (
         confirmResponse.error ||
         !confirmResponse.data?.confirmed
@@ -1617,6 +1697,8 @@ const CutoutGridPage: React.FC = () => {
                             ? '正在读取账号配置…'
                             : member?.isPro
                               ? member.planName || '会员用户'
+                              : member?.status === 'guest'
+                                ? '游客模式'
                               : '免费用户'}
                         </strong>
                         {!memberLoading && (
@@ -1624,20 +1706,26 @@ const CutoutGridPage: React.FC = () => {
                             color={member?.isPro ? 'amber' : 'grey'}
                             size="small"
                           >
-                            {member?.isPro ? '会员' : '免费版'}
+                            {member?.isPro
+                              ? '会员'
+                              : member?.status === 'guest'
+                                ? '免登录'
+                                : '免费版'}
                           </Tag>
                         )}
                       </div>
                       <span>
                         {member
-                          ? `今日剩余 ${member.quotaRemaining} / ${member.dailyQuota} 次`
+                          ? member.status === 'guest'
+                            ? '本地处理与导出不限次数'
+                            : `今日剩余 ${member.quotaRemaining} / ${member.dailyQuota} 次`
                           : memberError
                             ? '将在导出时重新校验'
                             : '正在同步导出配额'}
                       </span>
                     </div>
                   </div>
-                  <Button
+                  {member?.status !== 'guest' && <Button
                     theme="borderless"
                     type="primary"
                     size="small"
@@ -1649,7 +1737,7 @@ const CutoutGridPage: React.FC = () => {
                     <IconArrowRight
                       style={{ marginLeft: 4 }}
                     />
-                  </Button>
+                  </Button>}
                 </div>
 
                 {memberError && (
@@ -1699,7 +1787,7 @@ const CutoutGridPage: React.FC = () => {
                   </div>
                 </div>
 
-                {member && freePolicy && memberPolicy && (
+                {member && member.status !== 'guest' && freePolicy && memberPolicy && (
                   <div
                     className={`cutout-entitlement-note ${
                       member.isPro ? 'is-pro' : 'is-free'

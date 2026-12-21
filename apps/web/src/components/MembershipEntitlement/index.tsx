@@ -179,6 +179,7 @@ interface PlanQuotaEntitlementCardProps {
   onOpenMembership: () => void;
   className?: string;
   compact?: boolean;
+  guest?: boolean;
 }
 
 export const PlanQuotaEntitlementCard: React.FC<
@@ -189,7 +190,22 @@ export const PlanQuotaEntitlementCard: React.FC<
   onOpenMembership,
   className = '',
   compact = true,
+  guest = false,
 }) => {
+  if (guest) {
+    return (
+      <MembershipEntitlementCard
+        compact={compact}
+        className={className}
+        tone="info"
+        eyebrow="游客模式"
+        title="本地创作已开放"
+        description="可直接使用本地模板生成与编辑；AI 生成、云端保存、导出与分享需登录。"
+        actionLabel="登录后解锁"
+        onAction={onOpenMembership}
+      />
+    );
+  }
   if (!quota) {
     return (
       <MembershipEntitlementCard

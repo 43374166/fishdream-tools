@@ -1,8 +1,6 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
-import { getToken } from "@/utils/storage";
+import { useAuthed } from "@/hooks/useAuthState";
 
 /** 登录页路径（守卫内部跳转的统一出口） */
 export const LOGIN_PATH = "/auth/login";
@@ -35,11 +33,6 @@ export const safeFrom = (from: unknown): string => {
  * 这个不一致正是「无 token 却停在首页 / 登录页被弹回首页」的根源，
  * 所以两个守卫都走这一个判断，且**以「有 token 且 store 认为已登录」为准**。
  */
-const useAuthed = (): boolean => {
-  const { isLogin, token } = useSelector((state: RootState) => state.auth);
-  return isLogin && Boolean(token) && Boolean(getToken());
-};
-
 /** 登录守卫：未登录跳转登录页，并记录来源地址，登录成功后跳回 */
 export const RequireAuth: React.FC<{ children: React.ReactNode }> = ({
   children,

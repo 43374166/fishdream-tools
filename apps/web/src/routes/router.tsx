@@ -3,6 +3,7 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import MainLayout from '@/Layout';
 import withRoute from './withRoute';
 import { GuestOnly, RequireAuth } from './guards';
+import HomeRedirect from './HomeRedirect';
 import { startRouteProgress } from '@/components/RouteProgress';
 
 const createLazyRoute = (
@@ -84,24 +85,41 @@ const routes: RouteObject[] = [
   },
   {
     path: '/',
-    element: (
-      <RequireAuth>
-        <MainLayout />
-      </RequireAuth>
-    ),
+    element: <MainLayout />,
     children: [
-      { index: true, element: <Navigate to="/contracts" replace /> },
-      { path: 'contracts', element: withRoute(pages.ContractManagement) },
-      { path: 'contract-review', element: withRoute(pages.ContractReview) },
-      { path: 'mind-map', element: withRoute(pages.MindMap) },
+      { index: true, element: <HomeRedirect /> },
+      {
+        path: 'contracts',
+        element: <RequireAuth>{withRoute(pages.ContractManagement)}</RequireAuth>,
+      },
+      {
+        path: 'contract-review',
+        element: <RequireAuth>{withRoute(pages.ContractReview)}</RequireAuth>,
+      },
+      {
+        path: 'mind-map',
+        element: <RequireAuth>{withRoute(pages.MindMap)}</RequireAuth>,
+      },
       { path: 'markdown-image', element: withRoute(pages.MarkdownImage) },
       { path: 'markdown-document', element: withRoute(pages.MarkdownDocument) },
-      { path: 'ppt-generator', element: withRoute(pages.PptGenerator) },
-      { path: 'wechat-article', element: withRoute(pages.WechatArticle) },
-      { path: 'data-analysis', element: withRoute(pages.DataAnalysis) },
+      {
+        path: 'ppt-generator',
+        element: <RequireAuth>{withRoute(pages.PptGenerator)}</RequireAuth>,
+      },
+      {
+        path: 'wechat-article',
+        element: <RequireAuth>{withRoute(pages.WechatArticle)}</RequireAuth>,
+      },
+      {
+        path: 'data-analysis',
+        element: <RequireAuth>{withRoute(pages.DataAnalysis)}</RequireAuth>,
+      },
       { path: 'photo-plan', element: withRoute(pages.PhotoPlan) },
       { path: 'video-plan', element: withRoute(pages.VideoPlan) },
-      { path: 'feedback', element: withRoute(pages.Feedback) },
+      {
+        path: 'feedback',
+        element: <RequireAuth>{withRoute(pages.Feedback)}</RequireAuth>,
+      },
       { path: 'website/message', element: <Navigate to="/feedback" replace /> },
       {
         path: 'gadgets',
@@ -135,7 +153,10 @@ const routes: RouteObject[] = [
         path: 'ai-history',
         element: <Navigate to="/contract-review?view=records" replace />,
       },
-      { path: 'profile', element: withRoute(pages.UserProfile) },
+      {
+        path: 'profile',
+        element: <RequireAuth>{withRoute(pages.UserProfile)}</RequireAuth>,
+      },
     ],
   },
   { path: '*', element: withRoute(pages.NotFound) },

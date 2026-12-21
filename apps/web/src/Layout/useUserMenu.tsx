@@ -7,6 +7,7 @@ import { HOME_KEY, HOME_URL, findSelectedKey, getAncestorKeys, translateMenuName
 import { MenuIcon } from "@/components/MenuIcon";
 import { getMenuFallbackIcon } from "./menuIcons";
 import { useI18n } from "@/utils/i18n";
+import { useAuthed } from "@/hooks/useAuthState";
 
 export interface MenuItem {
   itemKey: string;
@@ -72,6 +73,29 @@ const PRIMARY_MENU_ORDER = [
 ] as const;
 
 const STANDALONE_MENU_KEYS = new Set(['UserProfile', 'Feedback']);
+
+const GUEST_GADGET_ITEMS: MenuItem[] = [
+  {
+    itemKey: "GadgetQrCode",
+    text: "二维码生成",
+    url: "/gadgets/qr-code",
+  },
+  {
+    itemKey: "GadgetDateReminder",
+    text: "日期提醒",
+    url: "/gadgets/date-reminder",
+  },
+  {
+    itemKey: "GadgetBigScreenText",
+    text: "大屏文字",
+    url: "/gadgets/big-screen-text",
+  },
+  {
+    itemKey: "GadgetCutoutGrid",
+    text: "抠人九宫格",
+    url: "/gadgets/cutout-grid",
+  },
+];
 
 /** Keep the contract studio client focused while retaining backend RBAC. */
 const filterPlatformMenus = (menus: Api.System.Menu[]): Api.System.Menu[] =>
@@ -303,6 +327,68 @@ const buildMenuData = (menuList: Api.System.Menu[]): UserMenuData => {
   return { items: finalItems, keyToUrl, urlByKey, parentByKey, topKeyByItem };
 };
 
+const buildGuestMenuData = (): UserMenuData => {
+  const primaryItems: MenuItem[] = [
+    {
+      itemKey: 'PhotoPlan',
+      icon: getMenuFallbackIcon('PhotoPlan'),
+      text: '拍照策划',
+      url: '/photo-plan',
+    },
+    {
+      itemKey: 'VideoPlan',
+      icon: getMenuFallbackIcon('VideoPlan'),
+      text: '视频策划',
+      url: '/video-plan',
+    },
+    {
+      itemKey: 'MarkdownImage',
+      icon: getMenuFallbackIcon('MarkdownImage'),
+      text: 'MD 转图',
+      url: '/markdown-image',
+    },
+    {
+      itemKey: 'MarkdownDocument',
+      icon: getMenuFallbackIcon('MarkdownDocument'),
+      text: 'MD 转文档',
+      url: '/markdown-document',
+    },
+  ];
+  const gadgetItems = GUEST_GADGET_ITEMS.map((item) => ({ ...item }));
+  const items: MenuItem[] = [
+    ...primaryItems,
+    {
+      itemKey: 'GadgetsGroup',
+      icon: getMenuFallbackIcon('GadgetsGroup'),
+      text: '小工具',
+      items: gadgetItems,
+    },
+  ];
+  const urlByKey: Record<string, string> = {};
+  const parentByKey: Record<string, string> = {};
+  const topKeyByItem: Record<string, string> = {};
+  items.forEach((item) => {
+    if (item.url) {
+      urlByKey[item.itemKey] = item.url;
+      topKeyByItem[item.itemKey] = item.itemKey;
+    }
+    item.items?.forEach((child) => {
+      if (child.url) {
+        urlByKey[child.itemKey] = child.url;
+        topKeyByItem[child.itemKey] = item.itemKey;
+      }
+      parentByKey[child.itemKey] = item.itemKey;
+    });
+  });
+  return {
+    items,
+    keyToUrl: { [HOME_KEY]: HOME_URL, ...urlByKey },
+    urlByKey,
+    parentByKey,
+    topKeyByItem,
+  };
+};
+
 const fetchUserMenu = (): Promise<UserMenuData> => {
   if (!cachedPromise) {
     cachedPromise = fetchGetUserRoutes().then(({ data, error }) => {
@@ -366,7 +452,10 @@ export const refreshUserMenu = async (): Promise<UserMenuData> => {
 export function useUserMenu() {
   const location = useLocation();
   const { locale } = useI18n();
-  const [data, setData] = useState<UserMenuData | null>(null);
+  const authed = useAuthed();
+  const [data, setData] = useState<UserMenuData | null>(() =>
+    authed ? null : buildGuestMenuData()
+  );
 
   useEffect(() => {
     let alive = true;
@@ -377,6 +466,14 @@ export function useUserMenu() {
       if (alive) setData(next);
     };
     listeners.add(apply);
+
+    if (!authed) {
+      apply(buildGuestMenuData());
+      return () => {
+        alive = false;
+        listeners.delete(apply);
+      };
+    }
 
     const load = () => {
       fetchUserMenu()
@@ -395,7 +492,7 @@ export function useUserMenu() {
       listeners.delete(apply);
       if (timer) clearTimeout(timer);
     };
-  }, []);
+  }, [authed]);
 
   // 交给请求拦截器一个「清缓存」入口（它不能反向 import 本模块，理由见函数注释）
   useEffect(() => {

@@ -25,11 +25,15 @@ import {
   PlanQuotaEntitlementCard,
   getPlanQuotaChipText,
 } from '@/components/MembershipEntitlement';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 import type { AspectRatio, GenerateInput, ProjectDoc, ProjectSummary, Quota, ShareStatus } from './types';
 import VideoPlanWorkspace from './VideoPlanWorkspace';
 import './video-plan.scss';
 
 const LAST_KEY = 'fishdream.videoPlan.lastProjectId';
+function guestVideoScope(id: string): string {
+  return `guest:${id}`;
+}
 const VIDEO_TYPES = ['剧情短片', '短视频', '口播讲解', '宣传片', 'MV', '广告创意'];
 const STYLE_PRESETS = ['电影感纪实', '雨夜情绪片', '日系清新', '复古胶片', '悬疑冷调', '温暖生活流'];
 const DURATION_PRESETS = [15, 30, 60, 120, 180, 300];
@@ -85,6 +89,7 @@ function formatDuration(seconds: number): string {
 
 const VideoPlanPage: React.FC = () => {
   const navigate = useNavigate();
+  const { authed, requireLogin } = useLoginGuard();
   const { paletteId, setPaletteId } = usePhotoPlanTheme();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [quota, setQuota] = useState<Quota | null>(null);
@@ -101,6 +106,12 @@ const VideoPlanPage: React.FC = () => {
   const [cachedLast, setCachedLast] = useState(false);
 
   const refreshList = useCallback(async () => {
+    if (!authed) {
+      setProjects([]);
+      setQuota(null);
+      setLoadingList(false);
+      return;
+    }
     try {
       const response = await listVideoPlansApi();
       if (response.data) {
@@ -108,19 +119,23 @@ const VideoPlanPage: React.FC = () => {
         setQuota(response.data.quota || null);
       }
     } catch { /* 离线保留旧列表 */ } finally { setLoadingList(false); }
-  }, []);
+  }, [authed]);
 
   useEffect(() => {
     void registerPlanServiceWorker();
     void refreshList();
     try {
       const id = localStorage.getItem(LAST_KEY);
-      if (id) void getVideoSnapshot(videoOwnerScope(id)).then((s) => setCachedLast(Boolean(s)));
+      if (id) {
+        const scope = authed ? videoOwnerScope(id) : guestVideoScope(id);
+        void getVideoSnapshot(scope).then((s) => setCachedLast(Boolean(s)));
+      }
     } catch { /* noop */ }
-  }, [refreshList]);
+  }, [authed, refreshList]);
 
   const openLocal = useCallback(async (id: string, shareStatus?: ShareStatus, message?: string) => {
-    const snapshot = await getVideoSnapshot(videoOwnerScope(id));
+    const scope = authed ? videoOwnerScope(id) : guestVideoScope(id);
+    const snapshot = await getVideoSnapshot(scope);
     if (!snapshot) return false;
     const checked = validateVideoProject(snapshot.project);
     if (!checked.ok) return false;
@@ -134,7 +149,7 @@ const VideoPlanPage: React.FC = () => {
     try { localStorage.setItem(LAST_KEY, id); } catch { /* noop */ }
     setError(''); setWarning(message || '');
     return true;
-  }, []);
+  }, [authed]);
 
   const openProject = useCallback(async (summary: ProjectSummary) => {
     setOpeningId(summary.id); setError(''); setWarning('');
@@ -194,6 +209,7 @@ const VideoPlanPage: React.FC = () => {
 
   const handleGenerate = async (event?: React.FormEvent) => {
     event?.preventDefault();
+    if (!requireLogin('使用 AI 生成视频策划')) return;
     if ((form.topic || '').trim().length < 2) { setError('请输入至少 2 个字的视频主题'); return; }
     setGenerating(true); setError(''); setWarning('');
     try {
@@ -228,7 +244,23 @@ const VideoPlanPage: React.FC = () => {
     if ((form.topic || '').trim().length < 2) { setError('请先填写至少 2 个字的视频主题'); return; }
     setTemplateBusy(true); setError('');
     try {
-      const created = await createVideoPlanApi(createVideoTemplate(buildFormPayload()));
+      const local = createVideoTemplate(buildFormPayload());
+      if (!authed) {
+        const checked = validateVideoProject(local);
+        if (!checked.ok) throw new Error(checked.message);
+        setCurrent({
+          key: `guest:${checked.data.id}:${Date.now()}`,
+          project: checked.data,
+          baseProject: checked.data,
+          revision: 1,
+          updatedAt: '',
+          dirty: false,
+        });
+        try { localStorage.setItem(LAST_KEY, checked.data.id); } catch { /* noop */ }
+        setCachedLast(true);
+        return;
+      }
+      const created = await createVideoPlanApi(local);
       if (!created.data) throw created.error || new Error('模板保存失败');
       const checked = validateVideoProject(created.data.project);
       if (!checked.ok) throw new Error(checked.message);
@@ -253,6 +285,11 @@ const VideoPlanPage: React.FC = () => {
 
   const goHome = useCallback(() => { setCurrent(null); setError(''); setWarning(''); void refreshList(); }, [refreshList]);
 
+  const openMembership = () => {
+    if (!requireLogin('查看会员权益')) return;
+    navigate('/profile?tab=membership');
+  };
+
   if (current) {
     return (
       <div className="pp-page pp-page--workspace vp-page">
@@ -260,7 +297,8 @@ const VideoPlanPage: React.FC = () => {
         <VideoPlanWorkspace
           key={current.key} initialProject={current.project} initialBaseProject={current.baseProject}
           initialRevision={current.revision} initialUpdatedAt={current.updatedAt} initialDirty={current.dirty}
-          permission="owner" scope={videoOwnerScope(current.project.id)} initialShareStatus={current.shareStatus}
+          permission="owner" scope={authed ? videoOwnerScope(current.project.id) : guestVideoScope(current.project.id)}
+          guestMode={!authed} initialShareStatus={current.shareStatus}
           quota={quota || undefined} paletteId={paletteId} onPaletteChange={setPaletteId}
           onBack={goHome} onOpenProjects={goHome}
           onNewPlan={() => { setCurrent(null); setForm(createInitialForm()); goHome(); }}
@@ -283,9 +321,9 @@ const VideoPlanPage: React.FC = () => {
       <header className="pp-home-nav">
         <div className="pp-home-brand"><span className="pp-brand-mark">VP</span><div><strong>VIDEO STORY</strong><span>视频策划 · AI 分镜与机位</span></div></div>
         <div className="pp-home-nav__right">
-          <span className="pp-quota-chip">{getPlanQuotaChipText(quota)}</span>
+          <span className="pp-quota-chip">{authed ? getPlanQuotaChipText(quota) : '游客模式 · 本地可用'}</span>
           <PlanPalettePicker paletteId={paletteId} onChange={setPaletteId} compact />
-          <button type="button" className="pp-button is-ghost" onClick={() => navigate('/profile?tab=membership')}>会员权益</button>
+          <button type="button" className="pp-button is-ghost" onClick={openMembership}>会员权益</button>
         </div>
       </header>
 
@@ -310,7 +348,8 @@ const VideoPlanPage: React.FC = () => {
               className="pp-membership-card"
               quota={quota}
               featureLabel="视频策划"
-              onOpenMembership={() => navigate('/profile?tab=membership')}
+              guest={!authed}
+              onOpenMembership={openMembership}
             />
             <label className="pp-field pp-field--hero"><span>视频主题 / 故事或产品</span><input value={form.topic} onChange={(e) => patchForm('topic', e.target.value)} placeholder="例如：雨夜校园重逢短片、咖啡店 30 秒宣传片" maxLength={100} /></label>
             <div className="pp-field"><span>视频类型</span><div className="pp-chip-group">{VIDEO_TYPES.map((value) => <button key={value} type="button" className={form.videoType === value ? 'is-active' : ''} onClick={() => patchForm('videoType', value)}>{value}</button>)}</div></div>
@@ -347,18 +386,18 @@ const VideoPlanPage: React.FC = () => {
             </div>
             <div className="pp-field"><span>拍摄风格 <small>可自由输入任意风格</small></span><input value={form.theme} onChange={(e) => patchForm('theme', e.target.value)} placeholder="例如：雨夜情绪片、复古胶片、悬疑冷调" maxLength={120} list="vp-home-style-list" /><datalist id="vp-home-style-list">{STYLE_PRESETS.map((s) => <option key={s} value={s} />)}</datalist><div className="pp-chip-group">{STYLE_PRESETS.map((s) => <button key={s} type="button" className={form.theme === s ? 'is-active' : ''} onClick={() => patchForm('theme', s)}>{s}</button>)}</div></div>
             {error && <div className="pp-alert is-danger" role="alert">{error}</div>}
-            <button type="submit" className="pp-generate-submit" disabled={generating || templateBusy}><span>{generating ? '正在生成故事骨架与视频镜头…' : '生成视频策划'}</span><small>{generating ? 'AI 正在设计机位、站位与台词' : '故事 → 机位 → 台词 → 现场'}</small></button>
-            <button type="button" className="pp-template-button" disabled={generating || templateBusy || !navigator.onLine} onClick={() => void handleTemplate()}>{templateBusy ? '正在创建模板…' : '跳过 AI，直接用本地模板生成'}</button>
-            <p className="pp-generator-hint">AI 生成每次消耗 1 次本月额度，会员不限次数；本地模板不扣 AI 次数。API Key 只保存在后端。</p>
+            <button type="submit" className="pp-generate-submit" disabled={generating || templateBusy}><span>{!authed ? '登录后使用 AI 生成' : generating ? '正在生成故事骨架与视频镜头…' : '生成视频策划'}</span><small>{!authed ? '游客可使用下方本地模板' : generating ? 'AI 正在设计机位、站位与台词' : '故事 → 机位 → 台词 → 现场'}</small></button>
+            <button type="button" className="pp-template-button" disabled={generating || templateBusy || (authed && !navigator.onLine)} onClick={() => void handleTemplate()}>{templateBusy ? '正在创建模板…' : authed ? '跳过 AI，直接用本地模板生成' : '使用本地模板生成（游客可用）'}</button>
+            <p className="pp-generator-hint">{authed ? 'AI 生成每次消耗 1 次本月额度，会员不限次数；本地模板不扣 AI 次数。API Key 只保存在后端。' : '游客可直接创建本地模板并编辑；AI 生成、云端保存、导出和分享需要登录。'}</p>
           </form>
         </section>
 
         <section className="pp-recent-section">
           <div className="pp-section-heading">
             <div><span className="pp-eyebrow">VIDEO ARCHIVE / 我的视频策划</span><h2>最近项目</h2></div>
-            <div className="pp-recent-actions">{cachedLast && <button type="button" className="pp-button is-ghost" onClick={async () => { const id = localStorage.getItem(LAST_KEY); if (id) await openLocal(id); }}>打开最近离线缓存</button>}<button type="button" className="pp-button is-ghost" onClick={() => void refreshList()}>刷新列表</button></div>
+            <div className="pp-recent-actions">{cachedLast && <button type="button" className="pp-button is-ghost" onClick={async () => { const id = localStorage.getItem(LAST_KEY); if (id) await openLocal(id); }}>{authed ? '打开最近离线缓存' : '继续上次本地草稿'}</button>}<button type="button" className="pp-button is-ghost" onClick={() => void refreshList()}>刷新列表</button></div>
           </div>
-          {loadingList ? <div className="pp-project-skeleton-grid">{[0, 1, 2].map((i) => <div key={i} className="pp-project-skeleton" />)}</div> : projects.length === 0 ? <div className="pp-empty-projects"><span className="pp-eyebrow">NO VIDEO STORY YET</span><h3>还没有视频策划</h3><p>在上方输入视频主题，AI 会帮你生成第一份可执行分镜。</p></div> : (
+          {loadingList ? <div className="pp-project-skeleton-grid">{[0, 1, 2].map((i) => <div key={i} className="pp-project-skeleton" />)}</div> : projects.length === 0 ? <div className="pp-empty-projects"><span className="pp-eyebrow">NO VIDEO STORY YET</span><h3>还没有视频策划</h3><p>{authed ? '在上方输入视频主题，AI 会帮你生成第一份可执行分镜。' : '在上方输入主题并使用本地模板生成；游客草稿只保存在当前浏览器，登录后可使用 AI 与云端项目。'}</p></div> : (
             <div className="pp-project-grid">
               {projects.map((item, index) => {
                 const progress = item.plannedCount > 0 ? Math.round((item.doneCount / item.plannedCount) * 100) : 0;

@@ -10,7 +10,7 @@ import {
   IconLanguage,
   IconSemiLogo,
 } from "@douyinfe/semi-icons";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import NavDrawer from "../modules/NavDrawer";
 import { Layout } from "@douyinfe/semi-ui";
 import { applyThemeModeWithTransition, getNextThemeMode } from "@/utils/theme";
@@ -22,6 +22,8 @@ import { clearUserProfile } from "@/store/userSlice";
 import { setLocale, LocaleType } from "@/store/localeSlice";
 import { useI18n } from "@/utils/i18n";
 import { useUserMenu } from "../useUserMenu";
+import { LOGIN_PATH } from "@/routes/guards";
+import { useAuthed } from "@/hooks/useAuthState";
 const { Header } = Layout;
 
 interface Props {
@@ -42,6 +44,8 @@ const HeaderBar: React.FC<Props> = ({ activeTopKey, onTopMenuSelect }) => {
   const locale = useSelector((state: RootState) => state.locale.locale);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const authed = useAuthed();
   const { t } = useI18n();
   const { data: menuData, currentKey } = useUserMenu();
   const { isMobile } = useMobileDetect(768);
@@ -98,6 +102,12 @@ const HeaderBar: React.FC<Props> = ({ activeTopKey, onTopMenuSelect }) => {
 
   const handleFeedback = () => {
     navigate("/feedback");
+  };
+
+  const handleLogin = () => {
+    navigate(LOGIN_PATH, {
+      state: { from: location.pathname + location.search },
+    });
   };
 
   const handleLocale = (next: LocaleType) => {
@@ -191,7 +201,7 @@ const HeaderBar: React.FC<Props> = ({ activeTopKey, onTopMenuSelect }) => {
                 onClick={() => handleLocale(locale === "zh-CN" ? "en-US" : "zh-CN")}
               >{ locale === "zh-CN" ? "EN" : "中文" }</Button>
             )}
-            <Dropdown
+            {authed ? <Dropdown
               trigger="hover"
               position="bottom"
               render={
@@ -230,6 +240,11 @@ const HeaderBar: React.FC<Props> = ({ activeTopKey, onTopMenuSelect }) => {
                 ) : null}
               </div>
             </Dropdown>
+            : (
+              <Button type="primary" onClick={handleLogin}>
+                登录 / 注册
+              </Button>
+            )}
           </>
         }
       />

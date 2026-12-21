@@ -34,6 +34,7 @@ import { JwtHelper } from '@/utils/jwt';
 import MarkdownAIAssistant from '@/components/MarkdownAI';
 import { PHOTOGRAPHY_PLAN_TEMPLATE } from '@/common/photographyPlanTemplate';
 import type { PlanMarkdownImportState } from '@/common/planMarkdown';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 import { getToken } from '@/utils/storage';
 import { enhanceMarkdownImages } from '@/utils/markdownImages';
 import {
@@ -325,6 +326,7 @@ const TEMPLATES = [
 const MarkdownImagePage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { authed, requireLogin } = useLoginGuard();
   const importState = location.state as PlanMarkdownImportState | null;
   const importedMarkdown = importState?.importedMarkdown?.trim()
     ? importState.importedMarkdown
@@ -427,6 +429,11 @@ const MarkdownImagePage: React.FC = () => {
   };
 
   const refreshImageLibrary = useCallback(async (silent = false) => {
+    if (!authed) {
+      setImageLibrary([]);
+      setImageLibraryLoading(false);
+      return;
+    }
     if (!silent) setImageLibraryLoading(true);
     try {
       const response = await fetchImageLibrary();
@@ -442,7 +449,7 @@ const MarkdownImagePage: React.FC = () => {
     } finally {
       if (!silent) setImageLibraryLoading(false);
     }
-  }, []);
+  }, [authed]);
 
   useEffect(() => {
     void refreshImageLibrary(true);
@@ -494,6 +501,7 @@ const MarkdownImagePage: React.FC = () => {
   };
 
   const uploadFilesToLibrary = async (files: File[]) => {
+    if (!requireLogin('上传图片到素材库')) return [];
     const normalized = files.map((file, index) =>
       normalizeImageFile(file, index)
     );
@@ -552,6 +560,7 @@ const MarkdownImagePage: React.FC = () => {
   };
 
   const openImageLibrary = () => {
+    if (!requireLogin('使用图片素材库')) return;
     rememberSelection();
     setImageLibraryOpen(true);
     void refreshImageLibrary(false);
@@ -660,6 +669,7 @@ const MarkdownImagePage: React.FC = () => {
   };
 
   const exportImage = async (type: 'PNG' | 'JPG' | 'SVG') => {
+    if (!requireLogin('导出图片')) return;
     const cards = cardRefs.current
       .slice(0, pages.length)
       .filter((card): card is HTMLDivElement => Boolean(card));
@@ -724,6 +734,7 @@ const MarkdownImagePage: React.FC = () => {
   };
 
   const copyImage = async () => {
+    if (!requireLogin('导出图片')) return;
     const firstCard = cardRefs.current[0];
     if (!firstCard) return;
     setExporting(true);
@@ -766,6 +777,7 @@ const MarkdownImagePage: React.FC = () => {
   };
 
   const exportMarkdown = () => {
+    if (!requireLogin('导出 Markdown')) return;
     downloadFile(
       `${imageFileName(markdown)}.md`,
       markdown,
@@ -870,7 +882,9 @@ const MarkdownImagePage: React.FC = () => {
             <div>
               <strong>Markdown 编辑</strong>
               <Text type="tertiary" size="small">
-                支持 GFM、公式、图片与 Mermaid；粘贴图片会自动上传
+                {authed
+                  ? '支持 GFM、公式、图片与 Mermaid；粘贴图片会自动上传'
+                  : '支持 GFM、公式、图片与 Mermaid；游客可编辑预览，AI 与导出需登录'}
               </Text>
             </div>
             <div className="md-image-panel-actions">

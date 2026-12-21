@@ -38,6 +38,7 @@ import {
   PlanQuotaEntitlementCard,
   getPlanQuotaChipText,
 } from '@/components/MembershipEntitlement';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 import type {
   GenerateInput,
   ProjectDoc,
@@ -98,6 +99,10 @@ function writeLastProjectId(id: string) {
   }
 }
 
+function guestPlanScope(id: string): string {
+  return `guest:${id}`;
+}
+
 function formatDate(value: string): string {
   if (!value) return '刚刚更新';
   const normalized = value.replace(' ', 'T');
@@ -113,6 +118,7 @@ function formatDate(value: string): string {
 
 const PhotoPlanPage: React.FC = () => {
   const navigate = useNavigate();
+  const { authed, requireLogin } = useLoginGuard();
   const { paletteId, setPaletteId } = usePhotoPlanTheme();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [quota, setQuota] = useState<Quota | null>(null);
@@ -132,6 +138,12 @@ const PhotoPlanPage: React.FC = () => {
   const [customFocalInput, setCustomFocalInput] = useState('');
 
   const refreshList = useCallback(async () => {
+    if (!authed) {
+      setProjects([]);
+      setQuota(null);
+      setLoadingList(false);
+      return;
+    }
     try {
       const response = await listPhotoPlansApi();
       if (response.data) {
@@ -143,18 +155,19 @@ const PhotoPlanPage: React.FC = () => {
     } finally {
       setLoadingList(false);
     }
-  }, []);
+  }, [authed]);
 
   useEffect(() => {
     void registerPlanServiceWorker();
     void refreshList();
     const lastId = readLastProjectId();
     if (lastId) {
-      void getPlanSnapshot(ownerScope(lastId)).then((snapshot) => {
+      const scope = authed ? ownerScope(lastId) : guestPlanScope(lastId);
+      void getPlanSnapshot(scope).then((snapshot) => {
         setLastSnapshotAvailable(Boolean(snapshot));
       });
     }
-  }, [refreshList]);
+  }, [authed, refreshList]);
 
   const openSnapshot = useCallback(
     async (
@@ -162,7 +175,8 @@ const PhotoPlanPage: React.FC = () => {
       shareStatus?: ShareStatus,
       notice?: string
     ): Promise<boolean> => {
-      const snapshot = await getPlanSnapshot(ownerScope(id));
+      const scope = authed ? ownerScope(id) : guestPlanScope(id);
+      const snapshot = await getPlanSnapshot(scope);
       if (!snapshot) return false;
       const checked = validateProjectDoc(snapshot.project);
       if (!checked.ok) return false;
@@ -181,7 +195,7 @@ const PhotoPlanPage: React.FC = () => {
       setWarning(notice || '');
       return true;
     },
-    []
+    [authed]
   );
 
   const openProject = useCallback(
@@ -243,6 +257,7 @@ const PhotoPlanPage: React.FC = () => {
 
   const handleGenerate = async (event?: React.FormEvent) => {
     event?.preventDefault();
+    if (!requireLogin('使用 AI 生成拍摄策划')) return;
     const topic = String(form.topic || '').trim();
     if (topic.length < 2) {
       setError('请输入至少 2 个字的拍摄主题，例如「JK 校园」');
@@ -321,6 +336,21 @@ const PhotoPlanPage: React.FC = () => {
     setWarning('');
     try {
       const local = createLocalTemplate(buildFormPayload());
+      if (!authed) {
+        const checked = validateProjectDoc(local);
+        if (!checked.ok) throw new Error(checked.message);
+        setCurrent({
+          key: `guest:${checked.data.id}:${Date.now()}`,
+          project: checked.data,
+          baseProject: checked.data,
+          revision: 1,
+          updatedAt: '',
+          dirty: false,
+        });
+        writeLastProjectId(checked.data.id);
+        setLastSnapshotAvailable(true);
+        return;
+      }
       const created = await createPhotoPlanApi(local);
       if (!created.data) throw created.error || new Error('模板策划保存失败');
       const checked = validateProjectDoc(created.data.project);
@@ -375,6 +405,11 @@ const PhotoPlanPage: React.FC = () => {
     setWarning('');
     void refreshList();
   }, [refreshList]);
+
+  const openMembership = () => {
+    if (!requireLogin('查看会员权益')) return;
+    navigate('/profile?tab=membership');
+  };
 
   const patchForm = <K extends keyof GenerateInput>(
     key: K,
@@ -563,7 +598,12 @@ const PhotoPlanPage: React.FC = () => {
           initialUpdatedAt={current.updatedAt}
           initialDirty={current.dirty}
           permission="owner"
-          scope={ownerScope(current.project.id)}
+          scope={
+            authed
+              ? ownerScope(current.project.id)
+              : guestPlanScope(current.project.id)
+          }
+          guestMode={!authed}
           initialShareStatus={current.shareStatus}
           quota={quota || undefined}
           paletteId={paletteId}
@@ -628,7 +668,9 @@ const PhotoPlanPage: React.FC = () => {
           </div>
         </div>
         <div className="pp-home-nav__right">
-          <span className="pp-quota-chip">{quotaLabel}</span>
+          <span className="pp-quota-chip">
+            {authed ? quotaLabel : '游客模式 · 本地可用'}
+          </span>
           <PlanPalettePicker
             paletteId={paletteId}
             onChange={setPaletteId}
@@ -637,7 +679,7 @@ const PhotoPlanPage: React.FC = () => {
           <button
             type="button"
             className="pp-button is-ghost"
-            onClick={() => navigate('/profile?tab=membership')}
+            onClick={openMembership}
           >
             会员权益
           </button>
@@ -683,9 +725,8 @@ const PhotoPlanPage: React.FC = () => {
               className="pp-membership-card"
               quota={quota}
               featureLabel="拍照策划"
-              onOpenMembership={() =>
-                navigate('/profile?tab=membership')
-              }
+              guest={!authed}
+              onOpenMembership={openMembership}
             />
 
             <label className="pp-field pp-field--hero">
@@ -1129,19 +1170,41 @@ const PhotoPlanPage: React.FC = () => {
               className="pp-generate-submit"
               disabled={generating || generatingTemplate}
             >
-              <span>{generating ? '正在写故事骨架与镜头…' : '生成拍摄剧本'}</span>
-              <small>{generating ? 'AI 两阶段生成中，请稍候' : '角色 → 场景 → 镜头 → 现场'}</small>
+              <span>
+                {!authed
+                  ? '登录后使用 AI 生成'
+                  : generating
+                    ? '正在写故事骨架与镜头…'
+                    : '生成拍摄剧本'}
+              </span>
+              <small>
+                {!authed
+                  ? '游客可使用下方本地模板'
+                  : generating
+                    ? 'AI 两阶段生成中，请稍候'
+                    : '角色 → 场景 → 镜头 → 现场'}
+              </small>
             </button>
             <button
               type="button"
               className="pp-template-button"
-              disabled={generating || generatingTemplate || !navigator.onLine}
+              disabled={
+                generating ||
+                generatingTemplate ||
+                (authed && !navigator.onLine)
+              }
               onClick={() => void handleTemplateGenerate()}
             >
-              {generatingTemplate ? '正在创建模板…' : '跳过 AI，直接用本地模板生成'}
+              {generatingTemplate
+                ? '正在创建模板…'
+                : authed
+                  ? '跳过 AI，直接用本地模板生成'
+                  : '使用本地模板生成（游客可用）'}
             </button>
             <p className="pp-generator-hint">
-              AI 生成每次消耗 1 次本月额度，会员不限次数；本地模板不扣 AI 次数。API Key 仅保存在后端。
+              {authed
+                ? 'AI 生成每次消耗 1 次本月额度，会员不限次数；本地模板不扣 AI 次数。API Key 仅保存在后端。'
+                : '游客可直接创建本地模板并编辑；AI 生成、云端保存、导出和分享需要登录。'}
             </p>
           </form>
         </section>
@@ -1159,7 +1222,7 @@ const PhotoPlanPage: React.FC = () => {
                   className="pp-button is-ghost"
                   onClick={() => void openLastCached()}
                 >
-                  打开最近离线缓存
+                  {authed ? '打开最近离线缓存' : '继续上次本地草稿'}
                 </button>
               )}
               <button type="button" className="pp-button is-ghost" onClick={() => void refreshList()}>
@@ -1176,7 +1239,11 @@ const PhotoPlanPage: React.FC = () => {
             <div className="pp-empty-projects">
               <span className="pp-eyebrow">NO STORY YET</span>
               <h3>还没有拍摄策划</h3>
-              <p>在上方输入一个主题，第一份角色驱动拍摄剧本会出现在这里。</p>
+              <p>
+                {authed
+                  ? '在上方输入一个主题，第一份角色驱动拍摄剧本会出现在这里。'
+                  : '在上方输入主题并使用本地模板生成；游客草稿只保存在当前浏览器，登录后可使用 AI 与云端项目。'}
+              </p>
             </div>
           ) : (
             <div className="pp-project-grid">

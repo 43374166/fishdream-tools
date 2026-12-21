@@ -19,6 +19,7 @@ import {
 import { assistMarkdown } from '@/api/MarkdownAI';
 import MarkdownView from '@/components/AI/MarkdownView';
 import { AiEntitlementHint } from '@/components/MembershipEntitlement';
+import { useLoginGuard } from '@/hooks/useLoginGuard';
 import './markdown-ai.scss';
 
 const { Text } = Typography;
@@ -83,6 +84,7 @@ const MarkdownAIAssistant: React.FC<MarkdownAIAssistantProps> = ({
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Api.MarkdownAI.AssistResponse | null>(null);
+  const { requireLogin } = useLoginGuard();
 
   const hasContent = Boolean(markdown.trim());
   const targetLabel = target === 'image' ? '图片卡片' : 'Word / PDF 文档';
@@ -98,7 +100,10 @@ const MarkdownAIAssistant: React.FC<MarkdownAIAssistantProps> = ({
     setResult(null);
   }, [visible]);
 
-  const openPanel = () => setVisible(true);
+  const openPanel = () => {
+    if (!requireLogin('使用 AI 辅助')) return;
+    setVisible(true);
+  };
 
   const selectMode = (next: Api.MarkdownAI.Mode) => {
     if (next !== 'generate' && !hasContent) {
@@ -110,6 +115,7 @@ const MarkdownAIAssistant: React.FC<MarkdownAIAssistantProps> = ({
   };
 
   const runAssist = async () => {
+    if (!requireLogin('使用 AI 辅助')) return;
     if (mode === 'generate' && !prompt.trim()) {
       Toast.warning('请告诉 AI 你想生成什么内容');
       return;

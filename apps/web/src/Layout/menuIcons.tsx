@@ -61,6 +61,7 @@ export function getMenuFallbackIcon(component?: string): React.ReactNode {
     Upload: <IconUpload />,
     File: <IconFile />,
     MarkdownDocument: <IconFile />,
+    MarkdownImage: <IconImage />,
     Dept: <IconApartment />,
     User: <IconUser />,
     Role: <IconUserGroup />,
