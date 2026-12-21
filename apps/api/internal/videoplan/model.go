@@ -173,6 +173,7 @@ type ProjectDoc struct {
 	AspectRatio      AspectRatio      `json:"aspectRatio"`
 	LightingPlan     string           `json:"lightingPlan"`
 	SoundPlan        string           `json:"soundPlan"`
+	EditingPlan      string           `json:"editingPlan"`
 	Roles            []Role           `json:"roles"`
 	Scenes           []Scene          `json:"scenes"`
 	Shots            []Shot           `json:"shots"`

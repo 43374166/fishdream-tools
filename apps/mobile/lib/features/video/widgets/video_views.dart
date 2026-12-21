@@ -114,6 +114,15 @@ class VideoScriptView extends StatelessWidget {
                   ],
                 ),
               ],
+              if (project.editingPlan.trim().isNotEmpty) ...[
+                const SizedBox(height: 9),
+                _PlanNote(
+                  icon: Icons.content_cut_rounded,
+                  title: '剪辑',
+                  text: project.editingPlan,
+                  maxLines: 8,
+                ),
+              ],
             ],
           ),
         ),
@@ -201,11 +210,13 @@ class _PlanNote extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.text,
+    this.maxLines = 4,
   });
 
   final IconData icon;
   final String title;
   final String text;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +246,7 @@ class _PlanNote extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             text,
-            maxLines: 4,
+            maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: scheme.onSurfaceVariant,

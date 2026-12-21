@@ -67,6 +67,8 @@ void main() {
         expect(project.videoType, '剧情短片');
         expect(project.totalDurationSec, 30);
         expect(project.aspectRatio, '16:9');
+        expect(project.editingPlan, contains('转场'));
+        expect(project.editingPlan, contains('结尾'));
 
         final roleIds = project.roles.map((item) => item.id).toSet();
         final sceneIds = project.scenes.map((item) => item.id).toSet();
@@ -118,6 +120,7 @@ void main() {
       final project = createLocalVideoTemplate(sampleInput());
       final restored = VideoProjectDoc.fromJson(project.toJson()).normalized();
       expect(restored.id, project.id);
+      expect(restored.editingPlan, project.editingPlan);
       expect(restored.shots.length, project.shots.length);
       expect(restored.shots.last.toJson(), project.shots.last.toJson());
       expect(
@@ -142,6 +145,7 @@ void main() {
         expect(markdown, contains('**人物站位**'));
         expect(markdown, contains('**台词**'));
         expect(markdown, contains('**声音设计**'));
+        expect(markdown, contains('**剪辑思路**'));
         expect(markdown, contains('**构图与调度提示**'));
       },
     );

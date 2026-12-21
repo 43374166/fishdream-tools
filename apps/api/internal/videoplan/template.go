@@ -158,6 +158,7 @@ func buildTemplateSkeleton(req GenerateRequest) videoSkeleton {
 		TotalDurationSec: total, AspectRatio: AspectRatio(req.AspectRatio),
 		LightingPlan: fmt.Sprintf("以%s为统一视觉语言，结合%s、%s与%s的光线条件，从开场环境光逐步过渡到人物侧逆光与情绪特写，保持肤色自然。", req.Theme, req.Season, req.Weather, req.TimePeriod),
 		SoundPlan:    "对白清晰靠前，环境声铺底，转折点用轻微音效强调，结尾留半秒环境声余韵。",
+		EditingPlan:  "开场先给环境建立人物处境，前 3 秒抛出情绪钩子；第一场到第二场用动作或声音提前进入形成顺切转场；中段随冲突升级逐步缩短镜头时长，对话段保留自然停顿；结尾在核心动作完成后留 1-2 秒环境声与空镜余韵，再切黑收束。",
 		Roles:        roles, Scenes: scenes,
 	}
 }

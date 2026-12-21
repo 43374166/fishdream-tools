@@ -252,6 +252,7 @@ export function videoPlanToMarkdown(project: VideoProjectDoc): string {
   );
   pushBullet(lines, '光线计划', project.lightingPlan);
   pushBullet(lines, '声音计划', project.soundPlan);
+  pushBullet(lines, '剪辑思路', project.editingPlan);
   lines.push('');
 
   if (project.roles.length) {

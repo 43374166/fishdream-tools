@@ -106,6 +106,7 @@ export const videoProjectSchema = z
     aspectRatio: z.enum(VIDEO_ASPECT_RATIOS),
     lightingPlan: z.string().max(1400).default(''),
     soundPlan: z.string().max(1400).default(''),
+    editingPlan: z.string().max(1800).default(''),
     roles: z.array(roleSchema).min(1).max(12),
     scenes: z.array(sceneSchema).min(1).max(12),
     shots: z.array(videoShotSchema).max(60),
@@ -160,6 +161,7 @@ export function normalizeVideoDoc(input: ProjectDoc): ProjectDoc {
     timePeriod:
       String(input.timePeriod || '').trim() ||
       String(input.scenes?.[0]?.time || '').trim(),
+    editingPlan: String(input.editingPlan || '').trim(),
     roles: (input.roles || []).map((role) => ({
       ...role,
       gender: String(role.gender || '').trim() || '未指定',

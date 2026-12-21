@@ -75,6 +75,10 @@ const VideoScriptView: React.FC<Props> = ({
           <div><span className="pp-eyebrow">SOUND / 声音</span><p>{project.soundPlan || '对白清晰，环境声铺底，结尾留白。'}</p></div>
           <div><span className="pp-eyebrow">RUNTIME / 时长</span><p>{actualDuration} 秒镜头合计 · 目标 {project.totalDurationSec} 秒 · {project.aspectRatio}</p><div className="pp-palette">{(project.colorPalette.length ? project.colorPalette : ['#D9CBB4', '#728184', '#D26945', '#1B2228']).map((c, i) => <span key={`${c}-${i}`} style={{ background: c }} title={c} />)}</div></div>
         </div>
+        <div className="vp-editing-plan">
+          <span className="pp-eyebrow">EDIT / 剪辑思路</span>
+          <p>{project.editingPlan || '剪辑思路待补充：可写清开场钩子、镜头节奏、转场方式、声音衔接和结尾处理。'}</p>
+        </div>
       </section>
 
       <section className="pp-script-section">

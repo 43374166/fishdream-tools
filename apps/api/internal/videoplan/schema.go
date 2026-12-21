@@ -396,6 +396,7 @@ func validateGenerated(doc *ProjectDoc) error {
 	doc.ColorPalette = normalizeStrings(doc.ColorPalette, 8, 24)
 	doc.LightingPlan = clipRunes(doc.LightingPlan, 1400)
 	doc.SoundPlan = clipRunes(doc.SoundPlan, 1400)
+	doc.EditingPlan = clipRunes(doc.EditingPlan, 1800)
 	if doc.Title == "" || doc.StoryPremise == "" {
 		return invalidf("缺少标题或故事梗概")
 	}
@@ -441,6 +442,7 @@ func sanitizeEditableDoc(
 	}
 	doc.LightingPlan = clipRunes(doc.LightingPlan, 1400)
 	doc.SoundPlan = clipRunes(doc.SoundPlan, 1400)
+	doc.EditingPlan = clipRunes(doc.EditingPlan, 1800)
 	if doc.Title == "" {
 		return doc, invalidf("项目标题不能为空")
 	}

@@ -122,6 +122,7 @@ export interface ProjectDoc {
   aspectRatio: AspectRatio;
   lightingPlan: string;
   soundPlan: string;
+  editingPlan: string;
   roles: Role[];
   scenes: Scene[];
   shots: Shot[];

@@ -253,6 +253,7 @@ String buildVideoPlanMarkdown(VideoProjectDoc project) {
   );
   _appendBullet(buffer, '光线计划', project.lightingPlan);
   _appendBullet(buffer, '声音计划', project.soundPlan);
+  _appendBullet(buffer, '剪辑思路', project.editingPlan);
   buffer.writeln();
 
   if (project.roles.isNotEmpty) {

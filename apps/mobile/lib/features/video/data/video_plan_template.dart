@@ -309,6 +309,8 @@ VideoProjectDoc createLocalVideoTemplate(VideoGenerateInput input) {
     lightingPlan:
         '以${input.theme.trim().isEmpty ? '电影感纪实' : input.theme.trim()}为统一视觉语言，结合$season、$weather与$timePeriod的光线条件，从开场环境光逐步过渡到人物侧逆光与情绪特写，保持肤色自然。',
     soundPlan: '对白清晰靠前，环境声铺底，转折点用轻微音效强调，结尾留半秒环境声余韵。',
+    editingPlan:
+        '开场用环境与人物动作快速建立处境，前 3 秒抛出情绪钩子；第一场到第二场用动作或声音提前进入形成顺切转场；中段随冲突升级缩短镜头时长，对话段保留自然停顿；结尾在核心动作完成后留 1-2 秒环境声与空镜余韵，再切黑收束。',
     roles: roles,
     scenes: scenes,
     shots: shots,

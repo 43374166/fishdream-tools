@@ -273,6 +273,7 @@ func validateVideoSkeleton(s *videoSkeleton, req GenerateRequest) error {
 	s.AspectRatio = AspectRatio(req.AspectRatio)
 	s.LightingPlan = clipRunes(fallbackText(s.LightingPlan, "保持人物与背景分离，肤色自然。"), 1400)
 	s.SoundPlan = clipRunes(fallbackText(s.SoundPlan, "对白清晰，环境声铺底，结尾留白。"), 1400)
+	s.EditingPlan = clipRunes(fallbackText(s.EditingPlan, "开场快速建立人物与悬念，中段随情绪递进缩短镜头，对话保留呼吸；场景间用动作或声音顺切转场，结尾动作完成后留 1-2 秒余韵再切黑。"), 1800)
 	s.Mood = normalizeStrings(s.Mood, 10, 32)
 	s.ColorPalette = normalizeStrings(s.ColorPalette, 8, 24)
 	if len(s.Mood) == 0 {

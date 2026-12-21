@@ -53,6 +53,9 @@ func TestVideoTemplatePassesSchema(t *testing.T) {
 	if total != 60 {
 		t.Fatalf("template duration=%d, want 60", total)
 	}
+	if !strings.Contains(doc.EditingPlan, "转场") || !strings.Contains(doc.EditingPlan, "结尾") {
+		t.Fatalf("template editing plan is incomplete: %q", doc.EditingPlan)
+	}
 }
 
 func TestVideoTemplateUsesWeatherCharactersTimeAndCurrentSeason(t *testing.T) {
@@ -88,10 +91,19 @@ func TestVideoTemplateUsesWeatherCharactersTimeAndCurrentSeason(t *testing.T) {
 		"时间段：夜晚",
 		"林知夏（女）",
 		"周予安（男）",
+		`"editingPlan"`,
+		"剪辑思路",
 	} {
 		if !strings.Contains(prompt, expected) {
 			t.Fatalf("stage one prompt missing %q:\n%s", expected, prompt)
 		}
+	}
+	stageTwo, err := buildVideoStageTwoPrompt(buildTemplateSkeleton(req), req)
+	if err != nil {
+		t.Fatalf("build stage two prompt: %v", err)
+	}
+	if !strings.Contains(stageTwo, `"editingPlan"`) || !strings.Contains(stageTwo, "入点/出点") {
+		t.Fatalf("stage two prompt missing editing guidance:\n%s", stageTwo)
 	}
 }
 

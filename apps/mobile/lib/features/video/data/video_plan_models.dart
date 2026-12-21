@@ -553,6 +553,7 @@ class VideoProjectDoc {
     required this.aspectRatio,
     required this.lightingPlan,
     required this.soundPlan,
+    required this.editingPlan,
     required this.roles,
     required this.scenes,
     required this.shots,
@@ -574,6 +575,7 @@ class VideoProjectDoc {
   final String aspectRatio;
   final String lightingPlan;
   final String soundPlan;
+  final String editingPlan;
   final List<VideoRole> roles;
   final List<VideoScene> scenes;
   final List<VideoShot> shots;
@@ -606,6 +608,7 @@ class VideoProjectDoc {
       aspectRatio: json['aspectRatio']?.toString() ?? '9:16',
       lightingPlan: json['lightingPlan']?.toString() ?? '',
       soundPlan: json['soundPlan']?.toString() ?? '',
+      editingPlan: json['editingPlan']?.toString() ?? '',
       roles: [
         if (rawRoles is List)
           for (final item in rawRoles)
@@ -650,6 +653,7 @@ class VideoProjectDoc {
     'aspectRatio': aspectRatio,
     'lightingPlan': lightingPlan,
     'soundPlan': soundPlan,
+    'editingPlan': editingPlan,
     'roles': roles.map((item) => item.toJson()).toList(),
     'scenes': scenes.map((item) => item.toJson()).toList(),
     'shots': shots.map((item) => item.toJson()).toList(),
@@ -732,6 +736,7 @@ class VideoProjectDoc {
           : '9:16',
       lightingPlan: lightingPlan,
       soundPlan: soundPlan,
+      editingPlan: editingPlan,
       roles: normalizedRoles,
       scenes: syncedScenes,
       shots: normalizedShots,
@@ -866,6 +871,7 @@ class VideoProjectDoc {
     String? aspectRatio,
     String? lightingPlan,
     String? soundPlan,
+    String? editingPlan,
     List<VideoRole>? roles,
     List<VideoScene>? scenes,
     List<VideoShot>? shots,
@@ -887,6 +893,7 @@ class VideoProjectDoc {
       aspectRatio: aspectRatio ?? this.aspectRatio,
       lightingPlan: lightingPlan ?? this.lightingPlan,
       soundPlan: soundPlan ?? this.soundPlan,
+      editingPlan: editingPlan ?? this.editingPlan,
       roles: roles ?? this.roles,
       scenes: scenes ?? this.scenes,
       shots: shots ?? this.shots,

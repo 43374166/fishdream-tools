@@ -31,6 +31,7 @@ type videoSkeleton struct {
 	AspectRatio      AspectRatio          `json:"aspectRatio"`
 	LightingPlan     string               `json:"lightingPlan"`
 	SoundPlan        string               `json:"soundPlan"`
+	EditingPlan      string               `json:"editingPlan"`
 	Roles            []Role               `json:"roles"`
 	Scenes           []videoSkeletonScene `json:"scenes"`
 }
@@ -87,6 +88,7 @@ func buildVideoStageOnePrompt(req GenerateRequest) string {
 - 用户提供的角色设定必须按顺序写入 roles[].name 与 roles[].gender；姓名或性别留空时再根据主题补充。
 - 所有场景的 time 必须落在用户选择的时间段内，weather 必须完整体现用户填写的天气，并结合当前季节设计光线、服装与空间氛围。
 - roles[].gender 必须是清晰可读的性别字段，全部角色都必须填写。
+- editingPlan 必须给出可执行的剪辑思路：叙事顺序、开场钩子、每场节奏与镜头长短、转场方式、声音/音乐进入点、空间与情绪衔接、结尾收束，不能只写“按顺序剪辑”。
 
 严格输出以下 JSON 结构，不要额外字段：
 {
@@ -100,6 +102,7 @@ func buildVideoStageOnePrompt(req GenerateRequest) string {
   "aspectRatio": "%s",
   "lightingPlan": "整体光线与色彩计划",
   "soundPlan": "台词、环境声、音效与音乐计划",
+  "editingPlan": "整体剪辑结构、节奏、转场、声画关系与结尾处理",
   "roles": [
     {
       "id": "role_1",
@@ -154,7 +157,8 @@ func buildVideoStageTwoPrompt(skeleton videoSkeleton, req GenerateRequest) (stri
 		"mood": skeleton.Mood, "colorPalette": skeleton.ColorPalette,
 		"totalDurationSec": req.DurationSec, "aspectRatio": req.AspectRatio,
 		"lightingPlan": skeleton.LightingPlan, "soundPlan": skeleton.SoundPlan,
-		"roles": skeleton.Roles, "scenes": skeleton.Scenes,
+		"editingPlan": skeleton.EditingPlan,
+		"roles":       skeleton.Roles, "scenes": skeleton.Scenes,
 		"dialogueStyle": req.DialogueStyle,
 	}
 	encoded, err := json.Marshal(payload)
@@ -168,6 +172,7 @@ func buildVideoStageTwoPrompt(skeleton videoSkeleton, req GenerateRequest) (stri
 - 画幅为 %s；构图描述要适配这个画幅。
 - 台词风格：%s。
 - 每个镜头先确定机位与人物站位，再由站位和情绪派生动作、表情、台词与运镜。
+- 镜头顺序与 note 要服务 editingPlan：写明可用的入点/出点、前后镜头衔接或声音延续点，避免生成无法剪接的重复镜头。
 - 台词较少时允许空数组，不要为了填字段硬加对白。
 
 故事骨架：
@@ -195,6 +200,7 @@ func skeletonToDoc(skeleton videoSkeleton, projectID string) ProjectDoc {
 		TotalDurationSec: skeleton.TotalDurationSec, AspectRatio: skeleton.AspectRatio,
 		LightingPlan: strings.TrimSpace(skeleton.LightingPlan),
 		SoundPlan:    strings.TrimSpace(skeleton.SoundPlan),
+		EditingPlan:  strings.TrimSpace(skeleton.EditingPlan),
 		Roles:        append([]Role{}, skeleton.Roles...), Scenes: scenes,
 		Shots: []Shot{}, Assets: map[string]Asset{}, Share: Share{},
 	}

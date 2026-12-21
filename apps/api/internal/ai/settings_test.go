@@ -75,12 +75,12 @@ func TestAllUserFacingPromptDefaultsExist(t *testing.T) {
 			t.Fatalf("photo plan stage two prompt missing %q", expected)
 		}
 	}
-	for _, expected := range []string{"storyPremise", "阻碍/冲突", "actionSummary"} {
+	for _, expected := range []string{"storyPremise", "阻碍/冲突", "actionSummary", "editingPlan", "剪辑思路"} {
 		if !strings.Contains(DefaultVideoPlanStageOnePrompt, expected) {
 			t.Fatalf("video plan stage one prompt missing %q", expected)
 		}
 	}
-	for _, expected := range []string{"空间连续性", "轴线与视线匹配", "expressionCue", "blocking.subjects"} {
+	for _, expected := range []string{"空间连续性", "轴线与视线匹配", "expressionCue", "blocking.subjects", "editingPlan", "入点/出点"} {
 		if !strings.Contains(DefaultVideoPlanStageTwoPrompt, expected) {
 			t.Fatalf("video plan stage two prompt missing %q", expected)
 		}

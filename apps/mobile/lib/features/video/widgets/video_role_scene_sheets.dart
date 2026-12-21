@@ -430,6 +430,7 @@ class _VideoProjectSettingsSheetState extends State<VideoProjectSettingsSheet> {
     text: widget.project.lightingPlan,
   );
   late final _sound = TextEditingController(text: widget.project.soundPlan);
+  late final _editing = TextEditingController(text: widget.project.editingPlan);
   late String _videoType = videoTypes.contains(widget.project.videoType)
       ? widget.project.videoType
       : '剧情短片';
@@ -450,6 +451,7 @@ class _VideoProjectSettingsSheetState extends State<VideoProjectSettingsSheet> {
     _mood.dispose();
     _lighting.dispose();
     _sound.dispose();
+    _editing.dispose();
     super.dispose();
   }
 
@@ -476,6 +478,7 @@ class _VideoProjectSettingsSheetState extends State<VideoProjectSettingsSheet> {
             aspectRatio: _aspectRatio,
             lightingPlan: _lighting.text.trim(),
             soundPlan: _sound.text.trim(),
+            editingPlan: _editing.text.trim(),
           )
           .normalized(),
     );
@@ -649,6 +652,17 @@ class _VideoProjectSettingsSheetState extends State<VideoProjectSettingsSheet> {
           decoration: const InputDecoration(
             labelText: '声音规划',
             alignLabelWithHint: true,
+          ),
+        ),
+        const SizedBox(height: 4),
+        TextField(
+          controller: _editing,
+          maxLength: 1800,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: '剪辑思路',
+            alignLabelWithHint: true,
+            hintText: '开场钩子、镜头节奏、转场、声画衔接与结尾处理',
           ),
         ),
         if (_error != null) ...[

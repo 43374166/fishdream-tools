@@ -38,6 +38,7 @@ const VideoProjectSettingsModal: React.FC<Props> = ({ visible, project, onClose,
   const [storyPremise, setStoryPremise] = useState(project.storyPremise);
   const [lightingPlan, setLightingPlan] = useState(project.lightingPlan);
   const [soundPlan, setSoundPlan] = useState(project.soundPlan);
+  const [editingPlan, setEditingPlan] = useState(project.editingPlan);
   const [moodText, setMoodText] = useState(project.mood.join('、'));
   const [paletteText, setPaletteText] = useState(project.colorPalette.join(', '));
   const snapshotRef = useRef(project);
@@ -56,6 +57,7 @@ const VideoProjectSettingsModal: React.FC<Props> = ({ visible, project, onClose,
     setStoryPremise(doc.storyPremise);
     setLightingPlan(doc.lightingPlan);
     setSoundPlan(doc.soundPlan);
+    setEditingPlan(doc.editingPlan);
     setMoodText(doc.mood.join('、'));
     setPaletteText(doc.colorPalette.join(', '));
   }, [visible]);
@@ -86,6 +88,7 @@ const VideoProjectSettingsModal: React.FC<Props> = ({ visible, project, onClose,
       storyPremise: storyPremise.trim(),
       lightingPlan: lightingPlan.trim(),
       soundPlan: soundPlan.trim(),
+      editingPlan: editingPlan.trim(),
       mood: splitList(moodText, 10),
       colorPalette: splitList(paletteText, 8),
     });
@@ -98,7 +101,7 @@ const VideoProjectSettingsModal: React.FC<Props> = ({ visible, project, onClose,
           <div>
             <span className="pp-eyebrow">VIDEO SETTINGS / 视频设定</span>
             <h2>编辑视频主题与拍摄设定</h2>
-            <p>标题、类型、画幅、总时长、风格、光线与声音计划均可完整修改。</p>
+            <p>标题、类型、画幅、总时长、风格、光线、声音与剪辑思路均可完整修改。</p>
           </div>
           <button type="button" className="pp-icon-button" onClick={onClose} aria-label="关闭">×</button>
         </header>
@@ -135,6 +138,16 @@ const VideoProjectSettingsModal: React.FC<Props> = ({ visible, project, onClose,
             <label className="pp-field"><span>光线计划</span><textarea rows={3} value={lightingPlan} onChange={(e) => setLightingPlan(e.target.value)} maxLength={1400} /></label>
             <label className="pp-field"><span>声音计划</span><textarea rows={3} value={soundPlan} onChange={(e) => setSoundPlan(e.target.value)} maxLength={1400} /></label>
           </div>
+          <label className="pp-field vp-editing-field">
+            <span>剪辑思路 <small>开场钩子、节奏、转场、声画衔接与结尾处理</small></span>
+            <textarea
+              rows={4}
+              value={editingPlan}
+              onChange={(e) => setEditingPlan(e.target.value)}
+              maxLength={1800}
+              placeholder="例如：开场先给环境与人物处境，第一场到第二场用动作顺切，中段加快剪辑频率，结尾留 1-2 秒环境声余韵。"
+            />
+          </label>
           <div className="pp-form-row pp-form-row--2">
             <label className="pp-field"><span>情绪标签</span><input value={moodText} onChange={(e) => setMoodText(e.target.value)} placeholder="克制、期待、紧张" /></label>
             <label className="pp-field"><span>色彩计划</span><input value={paletteText} onChange={(e) => setPaletteText(e.target.value)} placeholder="#D9CBB4, #728184" /></label>
