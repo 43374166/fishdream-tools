@@ -1,4 +1,5 @@
 import {
+  expandPhotoPostureActions,
   getCurrentSeason,
   resizeCharacters,
   sceneTimeSlots,
@@ -39,6 +40,15 @@ function splitList(value: string | undefined, limit: number): string[] {
       if (result.length < limit) result.push(item);
     });
   return result;
+}
+
+function storyBeatSegments(value: string | undefined, limit: number): string[] {
+  const text = String(value || '').trim();
+  if (!text) return [];
+  const sentences = splitList(text.replace(/[。！？!?；;\n]+/g, '、'), limit);
+  if (sentences.length >= 2) return sentences;
+  const clauses = splitList(text.replace(/[，,]+/g, '、'), limit);
+  return clauses.length >= 2 ? clauses : sentences;
 }
 
 function defaultLocations(topic: string): string[] {
@@ -100,7 +110,7 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
   const weather = input.weather?.trim() || '晴朗';
   const timePeriod = input.timePeriod?.trim() || '午后';
   const timeSlots = sceneTimeSlots(timePeriod);
-  const characters = resizeCharacters(input.characters, peopleCount);
+  const characters = resizeCharacters(input.characters, peopleCount, '女');
   const mood = splitList(input.mood, 6);
   while (mood.length < 3) {
     mood.push(['克制', '期待', '余韵'][mood.length]);
@@ -113,13 +123,7 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
   const labels = ['故事主角', '同行者', '偶然遇见的人', '旧友', '引路的人', '远处的身影'];
   const preferredWardrobe = splitList(input.wardrobe, 12);
   const preferredProps = splitList(input.props, 12);
-  const preferredActions = Array.from(
-    new Set(
-      (input.actions || [])
-        .map((value) => String(value || '').trim())
-        .filter(Boolean)
-    )
-  ).slice(0, 8);
+  const preferredActions = expandPhotoPostureActions(input.actions).slice(0, 8);
   const preferredAngles = Array.from(
     new Set(
       (input.angles || [])
@@ -157,7 +161,7 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
       (peopleCount > 1 && index > 0
         ? `同行者 ${String(index).padStart(2, '0')}`
         : `主角 ${String(index + 1).padStart(2, '0')}`),
-    gender: characters[index]?.gender || '未指定',
+    gender: characters[index]?.gender || '女',
     identity: `围绕「${topic}」展开的${labels[index]}，外在安静，内心有未说出口的期待。`,
     arc: '从独自观察、试探靠近，到在光线变化里放下防备，留下被记住的瞬间。',
     wardrobe: hintsForRole(wardrobeHints, index),
@@ -169,6 +173,7 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
     { name: '靠近 · 情绪发生', time: '傍晚 16:20–17:10', weather: '微风，路面留有柔和反光', light: '低角度侧逆光，轮廓光勾出发丝与衣角', beat: '通过移动与互动缩短镜头距离，情绪从观察转向投入，动作变得松弛。' },
     { name: '余韵 · 把光留下', time: '日落前 17:20–18:00', weather: '晚霞渐起，色温转暖', light: '暖色逆光与天空渐变，用反光面补亮面部', beat: '节奏放慢，用回望、停留与背影收束故事，让观众记住情绪。' },
   ];
+  const narrativeBeats = storyBeatSegments(input.story, 3);
   const scenes: Scene[] = sceneSpecs.map((spec, index) => ({
     id: `scene_${index + 1}`,
     name: spec.name,
@@ -176,7 +181,7 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
     time: timeSlots[index] || spec.time,
     weather,
     light: spec.light,
-    storyBeat: spec.beat,
+    storyBeat: narrativeBeats[index] || spec.beat,
     shotIds: [],
   }));
   let sequence = 1;
@@ -254,7 +259,9 @@ export function createLocalTemplate(input: GenerateInput): ProjectDoc {
     season,
     weather,
     timePeriod,
-    storyPremise: `在「${topic}」的${season}${timePeriod}，${weather}的环境里，人物从初见环境的疏离，走到光线变化时的自然靠近，最后把一个未说完的瞬间留在画面里。`,
+    storyPremise:
+      String(input.story || '').trim() ||
+      `在「${topic}」的${season}${timePeriod}，${weather}的环境里，人物从初见环境的疏离，走到光线变化时的自然靠近，最后把一个未说完的瞬间留在画面里。`,
     mood: mood.slice(0, 6),
     colorPalette: ['#E4D9C4', '#8E9B8C', '#C97854', '#22272B', '#F4F0E8'],
     duration: input.duration?.trim() || '2 小时',

@@ -151,6 +151,57 @@ func TestTemplateUsesWeatherCharactersTimeAndCurrentSeason(t *testing.T) {
 	}
 }
 
+func TestStoryDefaultFemaleAndSportPosture(t *testing.T) {
+	story := "女生放学后在老街等朋友，两人沿着旧街慢慢走到海边，在日落时告别。"
+	req, err := normalizeGenerateRequest(GenerateRequest{
+		Topic:   "放学后的告别",
+		Story:   story,
+		Actions: []string{"站", "运动"},
+	})
+	if err != nil {
+		t.Fatalf("normalize request: %v", err)
+	}
+	if req.Story != story {
+		t.Fatalf("story = %q, want %q", req.Story, story)
+	}
+	if len(req.Characters) != 1 || req.Characters[0].Gender != "女" {
+		t.Fatalf("default gender = %+v, want female", req.Characters)
+	}
+	if len(req.Actions) != 3 || req.Actions[0] != "站" || req.Actions[1] != "跑" || req.Actions[2] != "跳" {
+		t.Fatalf("sport posture should expand to run/jump: %v", req.Actions)
+	}
+
+	doc := buildTemplateProject(req, "pp_test_story")
+	if err := validateGenerated(&doc); err != nil {
+		t.Fatalf("template must pass schema: %v", err)
+	}
+	if doc.StoryPremise != story {
+		t.Fatalf("story premise = %q, want user story", doc.StoryPremise)
+	}
+	if doc.Roles[0].Gender != "女" {
+		t.Fatalf("template role gender = %q, want 女", doc.Roles[0].Gender)
+	}
+	if doc.Shots[0].Movement != "站" || doc.Shots[1].Movement != "跑" || doc.Shots[2].Movement != "跳" {
+		t.Fatalf("posture preferences not applied in order: %+v", doc.Shots[:3])
+	}
+	if !strings.Contains(doc.Scenes[0].StoryBeat, "女生放学后在老街等朋友") ||
+		!strings.Contains(doc.Scenes[1].StoryBeat, "两人沿着旧街慢慢走到海边") {
+		t.Fatalf("story beats not derived from user story: %+v", doc.Scenes)
+	}
+
+	stageOne := buildStageOneUserPrompt(req)
+	if !strings.Contains(stageOne, "用户剧情（必须严格采用，不得自行改主线）："+story) {
+		t.Fatalf("stage one prompt missing user story:\n%s", stageOne)
+	}
+	stageTwo, err := buildStageTwoUserPrompt(buildTemplateSkeleton(req), req)
+	if err != nil {
+		t.Fatalf("build stage two prompt: %v", err)
+	}
+	if !strings.Contains(stageTwo, `"userStory":"`+story+`"`) {
+		t.Fatalf("stage two prompt missing user story:\n%s", stageTwo)
+	}
+}
+
 func TestTemplateUsesActionAndAnglePreferences(t *testing.T) {
 	req, err := normalizeGenerateRequest(GenerateRequest{
 		Topic:   "海边夏日",

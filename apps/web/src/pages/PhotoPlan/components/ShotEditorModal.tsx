@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import PlanSelect from './PlanSelect';
 import {
   ACTION_CATEGORIES,
   BASIC_MOVEMENTS,
@@ -332,7 +333,7 @@ const ShotEditorModal: React.FC<Props> = ({
             <div className="pp-form-row pp-form-row--2">
               <label className="pp-field">
                 <span>所属场景</span>
-                <select
+                <PlanSelect
                   value={draft.sceneId}
                   onChange={(event) => patch('sceneId', event.target.value)}
                 >
@@ -341,11 +342,11 @@ const ShotEditorModal: React.FC<Props> = ({
                       {scene.name} · {scene.location}
                     </option>
                   ))}
-                </select>
+                </PlanSelect>
               </label>
               <label className="pp-field">
                 <span>角色</span>
-                <select
+                <PlanSelect
                   value={draft.roleId}
                   onChange={(event) => selectRole(event.target.value)}
                 >
@@ -354,7 +355,7 @@ const ShotEditorModal: React.FC<Props> = ({
                       {role.name}
                     </option>
                   ))}
-                </select>
+                </PlanSelect>
               </label>
             </div>
 
@@ -376,25 +377,25 @@ const ShotEditorModal: React.FC<Props> = ({
             <div className="pp-form-row pp-form-row--2">
               <label className="pp-field">
                 <span>景别</span>
-                <select
+                <PlanSelect
                   value={draft.shotSize}
                   onChange={(event) => patch('shotSize', event.target.value as ShotSize)}
                 >
                   {SHOT_SIZES.map((value) => (
                     <option key={value} value={value}>{value}</option>
                   ))}
-                </select>
+                </PlanSelect>
               </label>
               <label className="pp-field">
                 <span>张数</span>
-                <select
+                <PlanSelect
                   value={draft.count}
                   onChange={(event) => patch('count', Number(event.target.value))}
                 >
                   {[2, 3, 4, 5].map((value) => (
                     <option key={value} value={value}>×{value}</option>
                   ))}
-                </select>
+                </PlanSelect>
               </label>
             </div>
 
@@ -531,7 +532,7 @@ const ShotEditorModal: React.FC<Props> = ({
                 细分参考姿势
                 <small>可选，切换后会同步基础动作</small>
               </span>
-              <select value={draft.pose} onChange={(event) => selectPose(event.target.value)}>
+              <PlanSelect value={draft.pose} onChange={(event) => selectPose(event.target.value)}>
                 {ACTION_CATEGORIES.map((category) => (
                   <optgroup key={category} label={category}>
                     {getCategoryActions(category).map((action) => (
@@ -541,7 +542,7 @@ const ShotEditorModal: React.FC<Props> = ({
                     ))}
                   </optgroup>
                 ))}
-              </select>
+              </PlanSelect>
             </label>
 
             {formError ? (

@@ -8,7 +8,6 @@ import {
   getPhotoPlanApi,
   listPhotoPlansApi,
 } from './api';
-import { BASIC_MOVEMENTS } from './actionLibrary';
 import { createLocalTemplate } from './template';
 import {
   ANGLE_PRESETS,
@@ -19,8 +18,10 @@ import {
 } from './schema';
 import {
   GENDER_OPTIONS,
+  PHOTO_POSTURE_PRESETS,
   TIME_PERIOD_PRESETS,
   WEATHER_PRESETS,
+  expandPhotoPostureActions,
   getCurrentSeason,
   resizeCharacters,
 } from '@/common/planConditions';
@@ -31,6 +32,7 @@ import {
 import { registerPlanServiceWorker } from './pwa';
 import { usePhotoPlanTheme } from './usePhotoPlanTheme';
 import PlanPalettePicker from './components/PlanPalettePicker';
+import PlanSelect from './components/PlanSelect';
 import PlanWorkspace from './PlanWorkspace';
 import {
   PlanQuotaEntitlementCard,
@@ -62,10 +64,11 @@ interface CurrentWorkspace {
 function createInitialForm(): GenerateInput {
   return {
     topic: '',
+    story: '',
     season: getCurrentSeason(),
     weather: '晴朗',
     timePeriod: '午后',
-    characters: resizeCharacters([], 1),
+    characters: resizeCharacters([], 1, '女'),
     peopleCount: 1,
     duration: '2 小时',
     scenePreference: '',
@@ -74,7 +77,7 @@ function createInitialForm(): GenerateInput {
     wardrobe: '',
     props: '',
     actions: [],
-    angles: [],
+    angles: ['远景', '中景', '近景', '特写'],
     focalLengths: [],
   };
 }
@@ -383,19 +386,22 @@ const PhotoPlanPage: React.FC = () => {
   const currentSeason = getCurrentSeason();
   const characterRows = resizeCharacters(
     form.characters,
-    form.peopleCount || 1
+    form.peopleCount || 1,
+    '女'
   );
   const buildFormPayload = (): GenerateInput => ({
     ...form,
     topic: String(form.topic || '').trim(),
+    story: String(form.story || '').trim(),
     season: getCurrentSeason(),
-    characters: resizeCharacters(form.characters, form.peopleCount || 1),
+    characters: resizeCharacters(form.characters, form.peopleCount || 1, '女'),
+    actions: expandPhotoPostureActions(form.actions),
   });
   const updatePeopleCount = (count: number) => {
     setForm((currentForm) => ({
       ...currentForm,
       peopleCount: count,
-      characters: resizeCharacters(currentForm.characters, count),
+      characters: resizeCharacters(currentForm.characters, count, '女'),
     }));
   };
   const updateCharacter = (
@@ -406,7 +412,8 @@ const PhotoPlanPage: React.FC = () => {
     setForm((currentForm) => {
       const next = resizeCharacters(
         currentForm.characters,
-        currentForm.peopleCount || 1
+        currentForm.peopleCount || 1,
+        '女'
       );
       next[index] = { ...next[index], [key]: value };
       return { ...currentForm, characters: next };
@@ -417,7 +424,7 @@ const PhotoPlanPage: React.FC = () => {
   const selectedAngles = form.angles || [];
   const selectedFocals = form.focalLengths || [];
   const customActions = selectedActions.filter(
-    (value) => !(BASIC_MOVEMENTS as readonly string[]).includes(value)
+    (value) => !(PHOTO_POSTURE_PRESETS as readonly string[]).includes(value)
   );
   const customAngles = selectedAngles.filter(
     (value) => !ANGLE_PRESETS.some((preset) => preset.value === value)
@@ -460,7 +467,10 @@ const PhotoPlanPage: React.FC = () => {
     const raw =
       kind === 'actions' ? customActionInput.trim() : customAngleInput.trim();
     if (!raw) return;
-    if (kind === 'actions' && (BASIC_MOVEMENTS as readonly string[]).includes(raw)) {
+    if (
+      kind === 'actions' &&
+      (PHOTO_POSTURE_PRESETS as readonly string[]).includes(raw)
+    ) {
       toggleActionPreference(raw);
       setCustomActionInput('');
       return;
@@ -672,7 +682,7 @@ const PhotoPlanPage: React.FC = () => {
             <PlanQuotaEntitlementCard
               className="pp-membership-card"
               quota={quota}
-              featureLabel="故事感拍照策划"
+              featureLabel="拍照策划"
               onOpenMembership={() =>
                 navigate('/profile?tab=membership')
               }
@@ -688,10 +698,26 @@ const PhotoPlanPage: React.FC = () => {
               />
             </label>
 
+            <label className="pp-field pp-story-field">
+              <span>
+                剧情设定
+                <small>
+                  可选；填写后 AI 会严格按你的剧情拆解，不会自行改主线
+                </small>
+              </span>
+              <textarea
+                rows={4}
+                value={form.story || ''}
+                onChange={(event) => patchForm('story', event.target.value)}
+                placeholder="大概写一下故事即可，例如：女生放学后在老街等朋友，两人沿着旧街慢慢走到海边，在日落时告别。"
+                maxLength={800}
+              />
+            </label>
+
             <div className="pp-form-row pp-form-row--2">
               <label className="pp-field">
                 <span>人数</span>
-                <select
+                <PlanSelect
                   value={form.peopleCount}
                   onChange={(event) =>
                     updatePeopleCount(Number(event.target.value))
@@ -700,7 +726,7 @@ const PhotoPlanPage: React.FC = () => {
                   {[1, 2, 3, 4, 5, 6].map((count) => (
                     <option key={count} value={count}>{count} 人</option>
                   ))}
-                </select>
+                </PlanSelect>
               </label>
               <div className="pp-field">
                 <span>预计时长</span>
@@ -808,7 +834,7 @@ const PhotoPlanPage: React.FC = () => {
                       maxLength={60}
                       aria-label={`角色 ${index + 1} 姓名`}
                     />
-                    <select
+                    <PlanSelect
                       value={character.gender}
                       onChange={(event) =>
                         updateCharacter(index, 'gender', event.target.value)
@@ -820,7 +846,7 @@ const PhotoPlanPage: React.FC = () => {
                           {gender}
                         </option>
                       ))}
-                    </select>
+                    </PlanSelect>
                   </div>
                 ))}
               </div>
@@ -897,17 +923,17 @@ const PhotoPlanPage: React.FC = () => {
 
             <div className="pp-field pp-preference-field">
               <span>
-                动作偏好
+                姿势偏好
                 <small>
-                  可多选，最多 8 项；AI 会把选中的动作写进镜头，不选则由 AI 自由安排
+                  站、蹲、坐、运动（运动包含跑、跳等动态姿势）；可多选，不选则由 AI 自由安排
                 </small>
               </span>
               <div
                 className="pp-chip-group"
                 role="group"
-                aria-label="动作偏好"
+                aria-label="姿势偏好"
               >
-                {BASIC_MOVEMENTS.map((movement) => {
+                {PHOTO_POSTURE_PRESETS.map((movement) => {
                   const active = selectedActions.includes(movement);
                   return (
                     <button

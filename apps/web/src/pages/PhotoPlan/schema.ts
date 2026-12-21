@@ -28,7 +28,7 @@ const nonEmptyText = (max: number) =>
 export const roleSchema = z.object({
   id: z.string().trim().min(1).max(64),
   name: nonEmptyText(60),
-  gender: z.string().trim().max(20).default('未指定'),
+  gender: z.string().trim().max(20).default('女'),
   identity: z.string().max(160).default(''),
   arc: z.string().max(400).default(''),
   wardrobe: z.array(z.string().max(80)).max(8).default([]),
@@ -206,7 +206,7 @@ export function normalizeProjectDoc(input: ProjectDoc): ProjectDoc {
       String(input.scenes?.[0]?.time || '').trim(),
     roles: input.roles.map((role) => ({
       ...role,
-      gender: String(role.gender || '').trim() || '未指定',
+      gender: String(role.gender || '').trim() || '女',
       wardrobe: role.wardrobe ?? [],
       props: role.props ?? [],
       emotionBeats: role.emotionBeats ?? [],

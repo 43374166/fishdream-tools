@@ -37,7 +37,7 @@ class PhotoRole {
   factory PhotoRole.fromJson(Map<String, dynamic> json) => PhotoRole(
     id: json['id']?.toString() ?? '',
     name: json['name']?.toString() ?? '',
-    gender: json['gender']?.toString() ?? '未指定',
+    gender: json['gender']?.toString() ?? '女',
     identity: json['identity']?.toString() ?? '',
     arc: json['arc']?.toString() ?? '',
     wardrobe: _stringList(json['wardrobe']),
@@ -442,7 +442,7 @@ class PhotoProjectDoc {
           name: roles[i].name.trim().isEmpty
               ? '主角 ${(i + 1).toString().padLeft(2, '0')}'
               : roles[i].name,
-          gender: roles[i].gender.trim().isEmpty ? '未指定' : roles[i].gender,
+          gender: roles[i].gender.trim().isEmpty ? '女' : roles[i].gender,
           identity: roles[i].identity.trim().isEmpty
               ? '围绕「$theme」展开的故事角色'
               : roles[i].identity,
@@ -598,7 +598,7 @@ class PhotoCharacterInput {
   factory PhotoCharacterInput.fromJson(Map<String, dynamic> json) =>
       PhotoCharacterInput(
         name: json['name']?.toString() ?? '',
-        gender: json['gender']?.toString() ?? '未指定',
+        gender: json['gender']?.toString() ?? '女',
       );
 
   Map<String, dynamic> toJson() => {'name': name, 'gender': gender};
@@ -607,6 +607,7 @@ class PhotoCharacterInput {
 class PhotoGenerateInput {
   PhotoGenerateInput({
     required this.topic,
+    this.story = '',
     String? season,
     this.weather = '晴朗',
     this.timePeriod = '午后',
@@ -624,6 +625,7 @@ class PhotoGenerateInput {
   }) : season = season ?? currentSeason();
 
   final String topic;
+  final String story;
   final String season;
   final String weather;
   final String timePeriod;
@@ -641,6 +643,7 @@ class PhotoGenerateInput {
 
   Map<String, dynamic> toJson() => {
     'topic': topic.trim(),
+    'story': story.trim(),
     'season': season,
     'weather': weather.trim(),
     'timePeriod': timePeriod.trim(),

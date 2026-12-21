@@ -17,6 +17,7 @@ import 'package:multi_ai_platform/features/plan/utils/photo_upload.dart';
 import 'package:multi_ai_platform/features/plan/utils/plan_markdown.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_editor_sheets.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_generate_sheet.dart';
+import 'package:multi_ai_platform/features/plan/widgets/plan_select_field.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_reference_image.dart';
 import 'package:multi_ai_platform/features/plan/widgets/photo_views.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -98,6 +99,25 @@ void main() {
       expect(project.shots[1].movement, '回眸看向镜头');
       expect(project.shots.first.angle, '仰拍');
       expect(project.shots[1].angle, '低机位 30°');
+    });
+
+    test('uses user story, female default and sport posture expansion', () {
+      const story = '女生放学后在老街等朋友，两人沿着旧街慢慢走到海边，在日落时告别。';
+      final project = createLocalPhotoTemplate(
+        PhotoGenerateInput(
+          topic: '放学后的告别',
+          story: story,
+          characters: const [PhotoCharacterInput(name: '小夏', gender: '')],
+          actions: const ['运动'],
+        ),
+      );
+
+      expect(project.storyPremise, story);
+      expect(project.roles.first.gender, '女');
+      expect(project.scenes[0].storyBeat, contains('女生放学后在老街等朋友'));
+      expect(project.scenes[1].storyBeat, contains('两人沿着旧街慢慢走到海边'));
+      expect(project.shots[0].movement, '跑');
+      expect(project.shots[1].movement, '跳');
     });
 
     test('JSON round-trip preserves roles, scenes and shots', () {
@@ -716,7 +736,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
+    final genderField = tester.widget<PlanSelectField<String>>(
+      find.byType(PlanSelectField<String>),
+    );
+    expect(genderField.value, '女');
+    for (final level in const ['远景', '中景', '近景', '特写']) {
+      final chip = tester.widget<FilterChip>(
+        find.ancestor(of: find.text(level), matching: find.byType(FilterChip)),
+      );
+      expect(
+        chip.selected,
+        isTrue,
+        reason: '$level should be selected by default',
+      );
+    }
+
     await tester.enterText(find.byType(TextField).first, '城市雨夜重逢');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      '女生在雨夜街口等朋友，两人一起走到天桥看城市灯光。',
+    );
+    final sportChip = find.widgetWithText(FilterChip, '运动');
+    await tester.ensureVisible(sportChip);
+    await tester.tap(sportChip);
+    await tester.pump();
     final focalInput = find.byKey(
       const ValueKey('generate-custom-focal-input'),
     );
@@ -734,8 +777,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(submitted?.topic, '城市雨夜重逢');
+    expect(submitted?.story, '女生在雨夜街口等朋友，两人一起走到天桥看城市灯光。');
     expect(submitted?.season, currentSeason());
     expect(submitted?.peopleCount, 1);
+    expect(submitted?.characters.first.gender, '女');
+    expect(submitted?.angles, orderedEquals(['远景', '中景', '近景', '特写']));
+    expect(submitted?.actions, orderedEquals(['跑', '跳']));
     expect(submitted?.focalLengths, contains(40));
   });
 }

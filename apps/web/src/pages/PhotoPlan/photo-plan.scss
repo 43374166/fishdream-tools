@@ -314,15 +314,78 @@ body[theme-mode="dark"] .pp-modal-backdrop {
 
 .pp-field select {
   appearance: none;
-  padding-right: 30px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--pp-muted) 50%),
-    linear-gradient(135deg, var(--pp-muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 15px) 17px,
-    calc(100% - 11px) 17px;
-  background-repeat: no-repeat;
-  background-size: 4px 4px;
+  min-height: 44px;
+  padding: 0 42px 0 13px;
+  border-radius: 12px;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pp-surface) 72%, transparent),
+      var(--pp-surface-2)
+    );
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.pp-field select:hover {
+  border-color: color-mix(in srgb, var(--pp-accent) 34%, var(--pp-line));
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pp-accent-soft) 34%, var(--pp-surface)),
+      var(--pp-surface-2)
+    );
+}
+
+.pp-field select option,
+.pp-field select optgroup {
+  color: var(--pp-ink);
+  background: var(--pp-surface);
+}
+
+.pp-select-control {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  display: block;
+}
+
+.pp-select-control select {
+  width: 100%;
+}
+
+.pp-select-control__chevron {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--pp-accent) 24%, var(--pp-line));
+  border-radius: 9px;
+  background: var(--pp-accent-soft);
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: 150ms ease;
+}
+
+.pp-select-control__chevron::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid var(--pp-accent);
+  border-bottom: 1.8px solid var(--pp-accent);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.pp-select-control:hover .pp-select-control__chevron {
+  border-color: color-mix(in srgb, var(--pp-accent) 48%, transparent);
+  transform: translateY(-50%) scale(1.04);
+}
+
+.pp-select-control select:focus + .pp-select-control__chevron {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-accent) 10%, transparent);
 }
 
 .pp-form-row {
@@ -891,6 +954,27 @@ body[theme-mode="dark"] .pp-modal-backdrop {
 
 .pp-field--hero input:focus {
   border-color: color-mix(in srgb, var(--pp-accent) 62%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pp-accent) 7%, transparent);
+}
+
+.pp-story-field textarea {
+  min-height: 116px;
+  padding: 13px 14px;
+  border-color: color-mix(in srgb, var(--pp-accent) 22%, var(--pp-line));
+  border-radius: 13px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--pp-accent-soft) 46%, transparent),
+      transparent 42%
+    ),
+    var(--pp-surface-2);
+  font-size: 13px;
+  line-height: 1.68;
+}
+
+.pp-story-field textarea:focus {
+  border-color: color-mix(in srgb, var(--pp-accent) 58%, transparent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--pp-accent) 7%, transparent);
 }
 

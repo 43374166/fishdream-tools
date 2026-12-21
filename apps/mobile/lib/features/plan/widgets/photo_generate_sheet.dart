@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/widgets/premium_widgets.dart';
-import '../data/photo_action_library.dart';
 import '../data/photo_plan_models.dart';
 import '../utils/plan_conditions.dart';
+import 'plan_select_field.dart';
 
 class PhotoGenerateSheet extends StatefulWidget {
   const PhotoGenerateSheet({super.key});
@@ -15,6 +15,7 @@ class PhotoGenerateSheet extends StatefulWidget {
 
 class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
   final _topic = TextEditingController();
+  final _story = TextEditingController();
   final _weather = TextEditingController(text: '晴朗');
   final _scenePreference = TextEditingController();
   final _mood = TextEditingController();
@@ -26,29 +27,19 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
   final _customAngle = TextEditingController();
   final _customFocal = TextEditingController();
   final List<TextEditingController> _characterNames = [TextEditingController()];
-  final List<String> _characterGenders = ['未指定'];
+  final List<String> _characterGenders = ['女'];
 
   int _peopleCount = 1;
   String _timePeriod = '午后';
   final Set<String> _actions = {};
-  final Set<String> _angles = {};
+  final Set<String> _angles = {'远景', '中景', '近景', '特写'};
   final Set<int> _focalLengths = {};
   String? _error;
-
-  static const _popularActions = [
-    'stand_side_light',
-    'look_back_shoulder',
-    'walk_crosswalk',
-    'sit_steps',
-    'run_side_tracking',
-    'prop_book_face',
-    'back_umbrella',
-    'fingers_light',
-  ];
 
   @override
   void dispose() {
     _topic.dispose();
+    _story.dispose();
     _weather.dispose();
     _scenePreference.dispose();
     _mood.dispose();
@@ -71,7 +62,7 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
     setState(() {
       while (_characterNames.length < next) {
         _characterNames.add(TextEditingController());
-        _characterGenders.add('未指定');
+        _characterGenders.add('女');
       }
       while (_characterNames.length > next) {
         _characterNames.removeLast().dispose();
@@ -148,6 +139,7 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
     if (pendingFocal != null) focals.add(pendingFocal);
     final input = PhotoGenerateInput(
       topic: topic,
+      story: _story.text.trim(),
       season: currentSeason(),
       weather: _weather.text.trim().isEmpty ? '晴朗' : _weather.text.trim(),
       timePeriod: _timePeriod,
@@ -165,7 +157,7 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
       theme: _theme.text.trim().isEmpty ? '电影感纪实' : _theme.text.trim(),
       wardrobe: _wardrobe.text.trim(),
       props: _props.text.trim(),
-      actions: _actions.toList(),
+      actions: expandPhotoPostureActions(_actions),
       angles: _angles.toList(),
       focalLengths: focals.toList(),
     );
@@ -224,6 +216,22 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
                     labelText: '拍摄主题',
                     hintText: '例如：夏日海边的告别、校园毕业季',
                     prefixIcon: Icon(Icons.lightbulb_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _story,
+                  maxLength: 800,
+                  minLines: 3,
+                  maxLines: 5,
+                  textInputAction: TextInputAction.newline,
+                  decoration: const InputDecoration(
+                    labelText: '剧情设定（可选）',
+                    alignLabelWithHint: true,
+                    hintText: '大概写一下故事即可，例如：女生放学后在老街等朋友，两人沿着旧街走到海边，在日落时告别。',
+                    helperText: '填写后 AI 会严格按你的剧情拆解，不会自行改主线',
+                    helperMaxLines: 2,
+                    counterText: '',
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -377,10 +385,9 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
                       const SizedBox(width: 9),
                       Expanded(
                         flex: 3,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _characterGenders[i],
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: '性别'),
+                        child: PlanSelectField<String>(
+                          label: '性别',
+                          value: _characterGenders[i],
                           items: [
                             for (final gender in genderOptions)
                               DropdownMenuItem(
@@ -503,15 +510,24 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
           const SizedBox(height: 12),
           _FormSection(
             icon: Icons.accessibility_new_rounded,
-            title: '动作偏好',
+            title: '姿势偏好',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  '站、蹲、坐、运动（运动包含跑、跳等动态姿势），可多选。',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11.5,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 9),
                 Wrap(
                   spacing: 7,
                   runSpacing: 7,
                   children: [
-                    for (final movement in basicMovements)
+                    for (final movement in photoPosturePresets)
                       FilterChip(
                         label: Text(movement),
                         selected: _actions.contains(movement),
@@ -520,18 +536,6 @@ class _PhotoGenerateSheetState extends State<PhotoGenerateSheet> {
                             if (_actions.length < 8) _actions.add(movement);
                           } else {
                             _actions.remove(movement);
-                          }
-                        }),
-                      ),
-                    for (final id in _popularActions)
-                      FilterChip(
-                        label: Text(photoActionName(id)),
-                        selected: _actions.contains(id),
-                        onSelected: (selected) => setState(() {
-                          if (selected) {
-                            if (_actions.length < 8) _actions.add(id);
-                          } else {
-                            _actions.remove(id);
                           }
                         }),
                       ),

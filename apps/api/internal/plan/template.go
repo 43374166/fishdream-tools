@@ -7,10 +7,28 @@ import (
 )
 
 var listSeparatorPattern = regexp.MustCompile(`[,，、/|;；\n]+`)
+var storySentencePattern = regexp.MustCompile(`[。！？!?；;\n]+`)
+var storyClausePattern = regexp.MustCompile(`[，,]+`)
 
 func splitKeywords(value string, limit int) []string {
 	parts := listSeparatorPattern.Split(strings.TrimSpace(value), -1)
 	return normalizeStringList(parts, limit, 40)
+}
+
+func storyBeatSegments(value string, limit int) []string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil
+	}
+	sentences := normalizeStringList(storySentencePattern.Split(value, -1), limit, 240)
+	if len(sentences) >= 2 {
+		return sentences
+	}
+	clauses := normalizeStringList(storyClausePattern.Split(value, -1), limit, 240)
+	if len(clauses) >= 2 {
+		return clauses
+	}
+	return sentences
 }
 
 func defaultLocations(topic string) []string {
@@ -88,7 +106,7 @@ func buildTemplateSkeleton(req GenerateRequest) storySkeleton {
 		if people > 1 && index > 0 {
 			name = fmt.Sprintf("同行者 %02d", index)
 		}
-		gender := "未指定"
+		gender := "女"
 		if index < len(req.Characters) {
 			if nameValue := clipRunes(req.Characters[index].Name, 60); nameValue != "" {
 				name = nameValue
@@ -130,8 +148,14 @@ func buildTemplateSkeleton(req GenerateRequest) storySkeleton {
 			beat:  "节奏放慢，用回望、停留与背影收束故事，让观众记住情绪而不是姿势。",
 		},
 	}
+	story := strings.TrimSpace(req.Story)
+	narrativeBeats := storyBeatSegments(story, 3)
 	scenes := make([]skeletonScene, 0, 3)
 	for index, spec := range sceneSpecs {
+		beat := spec.beat
+		if index < len(narrativeBeats) {
+			beat = narrativeBeats[index]
+		}
 		scenes = append(scenes, skeletonScene{
 			ID:        fmt.Sprintf("scene_%d", index+1),
 			Name:      spec.name,
@@ -139,7 +163,7 @@ func buildTemplateSkeleton(req GenerateRequest) storySkeleton {
 			Time:      sceneTimeFor(req.TimePeriod, index),
 			Weather:   req.Weather,
 			Light:     spec.light,
-			StoryBeat: spec.beat,
+			StoryBeat: beat,
 		})
 	}
 	duration := fallbackText(req.Duration, "2 小时")
@@ -147,7 +171,7 @@ func buildTemplateSkeleton(req GenerateRequest) storySkeleton {
 	title := fmt.Sprintf("%s · 故事感拍摄策划", req.Topic)
 	return storySkeleton{
 		Title:        title,
-		StoryPremise: fmt.Sprintf("在「%s」的%s%s、%s环境里，人物从初见环境的疏离，走到光线变化时的自然靠近，最后把一个未说完的瞬间留在画面里。", req.Topic, req.Season, req.TimePeriod, req.Weather),
+		StoryPremise: fallbackText(story, fmt.Sprintf("在「%s」的%s%s、%s环境里，人物从初见环境的疏离，走到光线变化时的自然靠近，最后把一个未说完的瞬间留在画面里。", req.Topic, req.Season, req.TimePeriod, req.Weather)),
 		Mood:         moods[:minInt(len(moods), 6)],
 		ColorPalette: []string{"#E4D9C4", "#8E9B8C", "#C97854", "#22272B", "#F4F0E8"},
 		Duration:     duration,

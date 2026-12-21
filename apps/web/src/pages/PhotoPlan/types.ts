@@ -81,6 +81,8 @@ export interface ProjectDoc {
 
 export interface GenerateInput {
   topic: string;
+  /** 用户填写的剧情主线；为空时才由 AI 或模板补全。 */
+  story?: string;
   season?: string;
   weather?: string;
   timePeriod?: string;

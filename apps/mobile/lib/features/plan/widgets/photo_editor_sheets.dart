@@ -9,6 +9,7 @@ import '../data/photo_action_library.dart';
 import '../data/photo_plan_models.dart';
 import '../utils/plan_conditions.dart';
 import '../utils/photo_upload.dart';
+import 'plan_select_field.dart';
 import 'photo_reference_image.dart';
 
 class PhotoRoleEditorSheet extends StatefulWidget {
@@ -39,7 +40,7 @@ class _PhotoRoleEditorSheetState extends State<PhotoRoleEditorSheet> {
   late final TextEditingController _emotionBeats = TextEditingController(
     text: widget.initial?.emotionBeats.join('、') ?? '安静观察、试探靠近、自然放松、回望余韵',
   );
-  late String _gender = widget.initial?.gender ?? '未指定';
+  late String _gender = widget.initial?.gender ?? '女';
   String? _error;
 
   @override
@@ -1628,20 +1629,11 @@ class _DropdownField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 4),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          isDense: true,
-          items: items,
-          onChanged: onChanged,
-        ),
-      ),
+    return PlanSelectField<T>(
+      label: label,
+      value: value,
+      items: items,
+      onChanged: onChanged,
     );
   }
 }

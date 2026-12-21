@@ -54,6 +54,7 @@ func normalizeGenerateRequest(req GenerateRequest) (GenerateRequest, error) {
 		return req, invalidf("拍摄人数必须在 1 到 6 之间")
 	}
 	req.Season = seasonForDate(time.Now())
+	req.Story = clipRunes(req.Story, 800)
 	req.Weather = clipRunes(fallbackText(req.Weather, defaultWeather), 80)
 	req.TimePeriod = clipRunes(fallbackText(req.TimePeriod, defaultTimePeriod), 80)
 	req.PeopleCount, req.Characters = normalizeCharacters(req.Characters, req.PeopleCount)
@@ -63,7 +64,7 @@ func normalizeGenerateRequest(req GenerateRequest) (GenerateRequest, error) {
 	req.Theme = clipRunes(fallbackText(req.Theme, "电影感纪实"), 120)
 	req.Wardrobe = clipRunes(req.Wardrobe, 400)
 	req.Props = clipRunes(req.Props, 400)
-	req.Actions = normalizeStringList(req.Actions, 8, maxMovementRunes)
+	req.Actions = normalizeActionPreferences(req.Actions)
 	req.Angles = normalizeStringList(req.Angles, 8, maxAngleRunes)
 	req.FocalLengths = normalizeFocalPreferences(req.FocalLengths)
 	return req, nil

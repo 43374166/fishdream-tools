@@ -41,6 +41,21 @@ int _focalForShotSize(String shotSize) {
   };
 }
 
+List<String> _storyBeatSegments(String value, {int limit = 3}) {
+  final text = value.trim();
+  if (text.isEmpty) return const [];
+  final sentences = splitPreferenceList(
+    text.replaceAll(RegExp(r'[。！？!?；;\n]+'), '、'),
+    limit: limit,
+  );
+  if (sentences.length >= 2) return sentences;
+  final clauses = splitPreferenceList(
+    text.replaceAll(RegExp(r'[，,]+'), '、'),
+    limit: limit,
+  );
+  return clauses.length >= 2 ? clauses : sentences;
+}
+
 PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
   final topic = input.topic.trim().isEmpty ? '故事感写真' : input.topic.trim();
   final peopleCount = input.peopleCount.clamp(1, 6);
@@ -67,12 +82,9 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
   const labels = ['故事主角', '同行者', '偶然遇见的人', '旧友', '引路的人', '远处的身影'];
   final preferredWardrobe = splitPreferenceList(input.wardrobe);
   final preferredProps = splitPreferenceList(input.props);
-  final preferredActions = input.actions
-      .map((item) => item.trim())
-      .where((item) => item.isNotEmpty)
-      .toSet()
-      .take(8)
-      .toList();
+  final preferredActions = expandPhotoPostureActions(
+    input.actions,
+  ).take(8).toList();
   final preferredAngles = input.angles
       .map((item) => item.trim())
       .where((item) => item.isNotEmpty)
@@ -103,7 +115,7 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
   final roles = List<PhotoRole>.generate(peopleCount, (index) {
     final character = index < input.characters.length
         ? input.characters[index]
-        : const PhotoCharacterInput(name: '', gender: '未指定');
+        : const PhotoCharacterInput(name: '', gender: '女');
     return PhotoRole(
       id: 'role_${index + 1}',
       name: character.name.trim().isNotEmpty
@@ -111,7 +123,7 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
           : peopleCount > 1 && index > 0
           ? '同行者 ${(index + 1).toString().padLeft(2, '0')}'
           : '主角 ${(index + 1).toString().padLeft(2, '0')}',
-      gender: character.gender.trim().isEmpty ? '未指定' : character.gender,
+      gender: character.gender.trim().isEmpty ? '女' : character.gender,
       identity:
           '围绕「$topic」展开的${labels[index % labels.length]}，外在安静，内心有未说出口的期待。',
       arc: '从克制观察、试探靠近，到在光线变化里放松下来，留下未说完的余韵。',
@@ -126,6 +138,7 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
     ('靠近 · 情绪发生', '低角度侧逆光，勾出发丝与衣角轮廓', '人物开始回应环境：脚步变快并第一次靠近镜头，情绪从观察转向投入。'),
     ('余韵 · 把光留下', '暖色逆光为主，用反光面轻轻补亮面部', '节奏慢下来：人物在光线里停留、回望，把未说完的话留在最后一帧。'),
   ];
+  final storyBeats = _storyBeatSegments(input.story, limit: 3);
   final scenes = List<PhotoScene>.generate(3, (index) {
     final spec = sceneSpecs[index];
     return PhotoScene(
@@ -135,7 +148,7 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
       time: timeSlots[index % timeSlots.length],
       weather: weather,
       light: spec.$2,
-      storyBeat: spec.$3,
+      storyBeat: index < storyBeats.length ? storyBeats[index] : spec.$3,
       shotIds: const [],
     );
   });
@@ -299,8 +312,9 @@ PhotoProjectDoc createLocalPhotoTemplate(PhotoGenerateInput input) {
     season: season,
     weather: weather,
     timePeriod: timePeriod,
-    storyPremise:
-        '在「$topic」的$season$timePeriod、$weather环境里，人物从独自进入时的克制，到逐渐回应镜头，最后把未说完的情绪留在光影里。',
+    storyPremise: input.story.trim().isNotEmpty
+        ? input.story.trim()
+        : '在「$topic」的$season$timePeriod、$weather环境里，人物从独自进入时的克制，到逐渐回应镜头，最后把未说完的情绪留在光影里。',
     mood: mood.take(6).toList(),
     colorPalette: const ['#E4D9C4', '#8E9B8C', '#C97854', '#22272B', '#F4F0E8'],
     duration: input.duration.trim().isEmpty ? '2 小时' : input.duration.trim(),

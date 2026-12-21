@@ -26,6 +26,27 @@ export const TIME_PERIOD_PRESETS = [
 ] as const;
 
 export const GENDER_OPTIONS = ['女', '男', '其他', '未指定'] as const;
+export const PHOTO_POSTURE_PRESETS = ['站', '蹲', '坐', '运动'] as const;
+
+/** 生成表单里的“运动”会展开成动作库可识别的跑、跳偏好。 */
+export function expandPhotoPostureActions(
+  values: readonly string[] | undefined
+): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  (values || []).forEach((raw) => {
+    const value = String(raw || '').trim();
+    if (!value) return;
+    const expanded = value === '运动' ? ['跑', '跳'] : [value];
+    expanded.forEach((item) => {
+      if (!seen.has(item)) {
+        seen.add(item);
+        result.push(item);
+      }
+    });
+  });
+  return result;
+}
 
 /** 按公历月份自动计算当前季节。 */
 export function getCurrentSeason(date: Date = new Date()): SeasonName {
@@ -60,12 +81,13 @@ export function sceneTimeSlots(period: string | undefined): string[] {
 
 export function resizeCharacters(
   list: CharacterInput[] | undefined,
-  count: number
+  count: number,
+  defaultGender = '未指定'
 ): CharacterInput[] {
   const safeCount = Math.max(1, Math.min(6, Math.trunc(count || 1)));
   const current = Array.isArray(list) ? list : [];
   return Array.from({ length: safeCount }, (_, index) => ({
     name: String(current[index]?.name || '').trim(),
-    gender: String(current[index]?.gender || '').trim() || '未指定',
+    gender: String(current[index]?.gender || '').trim() || defaultGender,
   }));
 }

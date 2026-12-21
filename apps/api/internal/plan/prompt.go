@@ -51,6 +51,7 @@ func buildStageOneUserPrompt(req GenerateRequest) string {
 	return fmt.Sprintf(`请为以下拍摄需求生成故事骨架。
 
 主题：%s
+用户剧情（必须严格采用，不得自行改主线）：%s
 季节（按当前时间自动计算）：%s
 天气：%s
 时间段：%s
@@ -68,6 +69,7 @@ func buildStageOneUserPrompt(req GenerateRequest) string {
 
 补充要求：
 - 用户提供的角色设定必须按顺序写入 roles[].name 与 roles[].gender；姓名或性别留空时再根据主题补充。
+- 用户填写剧情后，storyPremise 与每个场景的 storyBeat 必须围绕该剧情展开，保留人物关系、事件顺序与情绪落点，不得用通用情节替换。
 - 所有场景的 time 必须落在用户选择的时间段内，weather 必须完整体现用户填写的天气；并结合当前季节与天气设计服装、光线、环境和人物状态。
 - 用户填写的服装偏好必须体现在 roles[].wardrobe；未填写时再根据主题自行设计。
 - 用户填写的道具偏好必须体现在 roles[].props；未填写时再根据故事自行设计。
@@ -107,6 +109,7 @@ func buildStageOneUserPrompt(req GenerateRequest) string {
   ]
 }`,
 		req.Topic,
+		fallbackText(req.Story, "未填写，由你根据主题设计完整故事"),
 		fallbackText(req.Season, seasonForDate(time.Now())),
 		fallbackText(req.Weather, defaultWeather),
 		fallbackText(req.TimePeriod, defaultTimePeriod),
@@ -129,6 +132,7 @@ func buildStageTwoUserPrompt(skeleton storySkeleton, req GenerateRequest) (strin
 	payload := map[string]any{
 		"title":                 skeleton.Title,
 		"storyPremise":          skeleton.StoryPremise,
+		"userStory":             strings.TrimSpace(req.Story),
 		"season":                req.Season,
 		"weather":               req.Weather,
 		"timePeriod":            req.TimePeriod,

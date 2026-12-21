@@ -44,7 +44,7 @@ func normalizeCharacters(values []CharacterInput, people int) (int, []CharacterI
 			item.Name = clipRunes(values[index].Name, 60)
 			item.Gender = normalizeGender(values[index].Gender)
 		} else {
-			item.Gender = "未指定"
+			item.Gender = "女"
 		}
 		result[index] = item
 	}
@@ -54,9 +54,24 @@ func normalizeCharacters(values []CharacterInput, people int) (int, []CharacterI
 func normalizeGender(value string) string {
 	value = clipRunes(value, 20)
 	if value == "" {
-		return "未指定"
+		return "女"
 	}
 	return value
+}
+
+func normalizeActionPreferences(values []string) []string {
+	expanded := make([]string, 0, len(values)+2)
+	for _, raw := range values {
+		value := clipRunes(raw, maxMovementRunes)
+		if value == "运动" {
+			expanded = append(expanded, "跑", "跳")
+			continue
+		}
+		if value != "" {
+			expanded = append(expanded, value)
+		}
+	}
+	return normalizeStringList(expanded, 8, maxMovementRunes)
 }
 
 func normalizeFocalPreferences(values []int) []int {
@@ -152,6 +167,9 @@ func applyRequestConditions(doc *ProjectDoc, req GenerateRequest) {
 	doc.Season = req.Season
 	doc.Weather = req.Weather
 	doc.TimePeriod = req.TimePeriod
+	if story := strings.TrimSpace(req.Story); story != "" {
+		doc.StoryPremise = story
+	}
 	applyCharacterSpecsToRoles(doc.Roles, req.Characters)
 	for index := range doc.Scenes {
 		doc.Scenes[index].Time = sceneTimeFor(req.TimePeriod, index)
@@ -162,6 +180,9 @@ func applyRequestConditions(doc *ProjectDoc, req GenerateRequest) {
 func applySkeletonConditions(skeleton *storySkeleton, req GenerateRequest) {
 	if skeleton == nil {
 		return
+	}
+	if story := strings.TrimSpace(req.Story); story != "" {
+		skeleton.StoryPremise = story
 	}
 	applyCharacterSpecsToRoles(skeleton.Roles, req.Characters)
 	for index := range skeleton.Scenes {
@@ -182,7 +203,7 @@ func characterPromptSummary(chars []CharacterInput) string {
 		}
 		gender := strings.TrimSpace(item.Gender)
 		if gender == "" {
-			gender = "未指定"
+			gender = "女"
 		}
 		parts = append(parts, fmt.Sprintf("%d. %s（%s）", index+1, name, gender))
 	}

@@ -172,6 +172,7 @@ type CharacterInput struct {
 
 type GenerateRequest struct {
 	Topic           string           `json:"topic"`
+	Story           string           `json:"story"`
 	Season          string           `json:"season"`
 	Weather         string           `json:"weather"`
 	TimePeriod      string           `json:"timePeriod"`

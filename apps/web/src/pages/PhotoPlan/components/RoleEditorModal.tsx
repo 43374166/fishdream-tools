@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GENDER_OPTIONS } from '@/common/planConditions';
 import type { Role } from '../types';
+import PlanSelect from './PlanSelect';
 
 interface Props {
   visible: boolean;
@@ -39,7 +40,7 @@ const RoleEditorModal: React.FC<Props> = ({
   onDelete,
 }) => {
   const [name, setName] = useState('');
-  const [gender, setGender] = useState('未指定');
+  const [gender, setGender] = useState('女');
   const [identity, setIdentity] = useState('');
   const [arc, setArc] = useState('');
   const [wardrobeText, setWardrobeText] = useState('');
@@ -50,7 +51,7 @@ const RoleEditorModal: React.FC<Props> = ({
   useEffect(() => {
     if (!visible) return;
     setName(role?.name || '');
-    setGender(role?.gender || '未指定');
+    setGender(role?.gender || '女');
     setIdentity(role?.identity || '');
     setArc(role?.arc || '');
     setWardrobeText((role?.wardrobe || []).join('、'));
@@ -79,7 +80,7 @@ const RoleEditorModal: React.FC<Props> = ({
     onSubmit({
       id: role?.id || newRoleId(),
       name: cleanName,
-      gender: gender.trim() || '未指定',
+      gender: gender.trim() || '女',
       identity: identity.trim(),
       arc: arc.trim(),
       wardrobe: splitList(wardrobeText).slice(0, 8),
@@ -124,7 +125,7 @@ const RoleEditorModal: React.FC<Props> = ({
             </label>
             <label className="pp-field">
               <span>性别</span>
-              <select
+              <PlanSelect
                 value={gender}
                 onChange={(event) => setGender(event.target.value)}
               >
@@ -133,7 +134,7 @@ const RoleEditorModal: React.FC<Props> = ({
                     {item}
                   </option>
                 ))}
-              </select>
+              </PlanSelect>
             </label>
             <label className="pp-field">
               <span>身份与性格</span>

@@ -11,6 +11,7 @@ const List<String> weatherPresets = [
 
 const List<String> timePeriodPresets = ['清晨', '上午', '午后', '傍晚', '日落', '夜晚'];
 const List<String> genderOptions = ['女', '男', '其他', '未指定'];
+const List<String> photoPosturePresets = ['站', '蹲', '坐', '运动'];
 const List<String> shotSizes = ['远景', '全景', '中景', '近景', '特写'];
 const List<int> focalLengths = [24, 35, 50, 85, 135];
 const int minFocalLength = 8;
@@ -37,6 +38,20 @@ const List<String> themePresets = [
   '冷调高级',
 ];
 const List<String> basicMovements = ['站', '蹲', '坐', '躺', '趴', '走', '跑', '跳'];
+
+List<String> expandPhotoPostureActions(Iterable<String> values) {
+  final result = <String>[];
+  final seen = <String>{};
+  for (final raw in values) {
+    final value = raw.trim();
+    if (value.isEmpty) continue;
+    final expanded = value == '运动' ? const ['跑', '跳'] : [value];
+    for (final item in expanded) {
+      if (seen.add(item)) result.add(item);
+    }
+  }
+  return result;
+}
 
 String currentSeason([DateTime? now]) {
   final month = (now ?? DateTime.now()).month;
