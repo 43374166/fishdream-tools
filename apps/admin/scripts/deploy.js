@@ -348,6 +348,8 @@ function reportBundle() {
 // 避免命令行部署到 1.94.246.32 那台已经下线的机器。
 const DEFAULT_SERVER_HOST = '192.168.1.36';
 const LEGACY_SERVER_HOST = '1.94.246.32';
+const DEFAULT_SERVER_HTML_ROOT = '/opt/fishdream/admin';
+const LEGACY_SERVER_HTML_ROOT = '/usr/share/nginx/html';
 
 function loadMeta() {
   if (!existsSync(metaPath)) {
@@ -360,6 +362,12 @@ function loadMeta() {
     const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
     if (!meta.serverHost || meta.serverHost === LEGACY_SERVER_HOST) {
       meta.serverHost = DEFAULT_SERVER_HOST;
+    }
+    if (
+      !meta.serverHtmlRoot ||
+      meta.serverHtmlRoot === LEGACY_SERVER_HTML_ROOT
+    ) {
+      meta.serverHtmlRoot = DEFAULT_SERVER_HTML_ROOT;
     }
     return meta;
   } catch (err) {
@@ -696,7 +704,7 @@ async function uploadIndexHtml(meta) {
 
   log.ok(`index.html 上传完成（${human(statSync(indexPath).size)}）`);
   log.info('建议核对一次线上响应头：');
-  log.info('  curl -sI https://fishdream.xyz:10443/ | findstr /i "cache-control content-length"');
+  log.info('  curl -sI https://photography.fishdream.xyz:10443/ | findstr /i "cache-control content-length"');
 }
 
 // ============================== 4. CDN 缓存 ==============================
@@ -751,8 +759,8 @@ function printChecklist(meta) {
       `        ls ${meta.serverHtmlRoot}   # 应只剩 index.html 等入口文件`,
       '',
       `${C.yellow}  【验证】${C.reset}`,
-      '    □ 强刷 https://fishdream.xyz:10443/，确认 Network 里 JS/CSS 全部来自 CDN 域名',
-      '    □ 直接访问 https://fishdream.xyz:10443/system/user 并刷新，确认不是 404',
+      '    □ 强刷 https://photography.fishdream.xyz:10443/，确认 Network 里 JS/CSS 全部来自 CDN 域名',
+      '    □ 直接访问 https://photography.fishdream.xyz:10443/system/user 并刷新，确认不是 404',
       '    □ 首次访问总下载量 ≈ index.html + 首屏 JS/CSS（约 640KB gzip）',
       '    □ 二次访问（强缓存命中）≈ 2KB（只有 index.html）',
       '',

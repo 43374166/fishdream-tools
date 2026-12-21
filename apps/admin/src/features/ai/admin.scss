@@ -145,20 +145,95 @@
   gap: 6px;
 }
 
+.admin-ai-prompt-nav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 5px;
+  border: 1px solid var(--semi-color-border);
+  border-radius: 15px;
+  background: var(--semi-color-fill-0);
+  scrollbar-width: thin;
+}
+
+.admin-ai-prompt-tab {
+  flex: 0 0 auto;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--semi-color-text-1);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 150ms ease;
+}
+
+.admin-ai-prompt-tab small {
+  min-width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--semi-color-text-2);
+  background: var(--semi-color-fill-1);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-ai-prompt-tab:hover {
+  color: var(--semi-color-text-0);
+  background: var(--semi-color-fill-1);
+}
+
+.admin-ai-prompt-tab.is-active {
+  border-color: color-mix(
+    in srgb,
+    var(--semi-color-primary) 34%,
+    var(--semi-color-border)
+  );
+  color: var(--semi-color-primary);
+  background: var(--semi-color-bg-0);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--semi-color-primary) 9%, transparent);
+}
+
+.admin-ai-prompt-tab.is-active small {
+  color: #fff;
+  background: var(--semi-color-primary);
+}
+
 .admin-ai-prompt-group {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: admin-ai-prompt-in 180ms ease-out;
 }
 
 .admin-ai-prompt-group > header {
-  padding: 2px 4px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 6px 0;
 }
 
 .admin-ai-prompt-group > header > div {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+@keyframes admin-ai-prompt-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
 }
 
 .admin-ai-prompt-list {
@@ -197,5 +272,14 @@
   .ai-page-head {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .admin-ai-prompt-intro {
+    flex-direction: column;
+  }
+
+  .admin-ai-prompt-nav {
+    margin-right: -6px;
+    margin-left: -6px;
   }
 }

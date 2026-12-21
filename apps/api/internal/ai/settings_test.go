@@ -65,4 +65,24 @@ func TestAllUserFacingPromptDefaultsExist(t *testing.T) {
 	if !strings.Contains(DefaultPhotoPlanStageTwoPrompt, "{{ACTION_CATALOG}}") {
 		t.Fatal("photo plan stage two prompt must keep ACTION_CATALOG placeholder")
 	}
+	for _, expected := range []string{"唯一故事主线", "storyBeat", "情绪节拍"} {
+		if !strings.Contains(DefaultPhotoPlanStageOnePrompt, expected) {
+			t.Fatalf("photo plan stage one prompt missing %q", expected)
+		}
+	}
+	for _, expected := range []string{"模特看完知道自己怎么摆", "摄影师看完知道", "requestedAngles", "运动偏好"} {
+		if !strings.Contains(DefaultPhotoPlanStageTwoPrompt, expected) {
+			t.Fatalf("photo plan stage two prompt missing %q", expected)
+		}
+	}
+	for _, expected := range []string{"storyPremise", "阻碍/冲突", "actionSummary"} {
+		if !strings.Contains(DefaultVideoPlanStageOnePrompt, expected) {
+			t.Fatalf("video plan stage one prompt missing %q", expected)
+		}
+	}
+	for _, expected := range []string{"空间连续性", "轴线与视线匹配", "expressionCue", "blocking.subjects"} {
+		if !strings.Contains(DefaultVideoPlanStageTwoPrompt, expected) {
+			t.Fatalf("video plan stage two prompt missing %q", expected)
+		}
+	}
 }

@@ -100,14 +100,23 @@ interface PromptItem {
   hint?: string;
 }
 
-const PROMPT_GROUPS: Array<{
+type PromptCategoryKey =
+  | 'contract'
+  | 'markdown'
+  | 'photoPlan'
+  | 'videoPlan'
+  | 'content';
+
+const PROMPT_CATEGORIES: Array<{
+  key: PromptCategoryKey;
   title: string;
   description: string;
   items: PromptItem[];
 }> = [
   {
-    title: '合同与 Markdown',
-    description: '合同审阅、OCR 整理、合同起草以及 MD 转图 / 转文档的 AI 辅助。',
+    key: 'contract',
+    title: '合同与 OCR',
+    description: '合同审阅、OCR 后处理与 AI 合同起草的提示词。',
     items: [
       {
         key: 'contractSystemPrompt',
@@ -127,6 +136,13 @@ const PROMPT_GROUPS: Array<{
         title: '合同 AI 起草提示词',
         description: '控制合同起草的条款完整度、缺失信息占位和合规边界。',
       },
+    ],
+  },
+  {
+    key: 'markdown',
+    title: 'MD 工具',
+    description: 'MD 转图与 MD 转文档的 AI 助手提示词。',
+    items: [
       {
         key: 'markdownImagePrompt',
         defaultKey: 'defaultMarkdownImagePrompt',
@@ -142,8 +158,9 @@ const PROMPT_GROUPS: Array<{
     ],
   },
   {
-    title: '拍摄、视频与演示',
-    description: '故事感拍照、视频分镜和 PPT 生成的两阶段或结构化提示词。',
+    key: 'photoPlan',
+    title: '拍照策划',
+    description: '拍照策划第一阶段故事骨架与第二阶段镜头拆解提示词。',
     items: [
       {
         key: 'photoPlanStageOnePrompt',
@@ -158,6 +175,13 @@ const PROMPT_GROUPS: Array<{
         description: '第二阶段：根据故事骨架拆解角色驱动镜头。',
         hint: '系统会用动作库替换 {{ACTION_CATALOG}}，建议保留该占位符。',
       },
+    ],
+  },
+  {
+    key: 'videoPlan',
+    title: '视频策划',
+    description: '视频策划第一阶段故事骨架与第二阶段分镜调度提示词。',
+    items: [
       {
         key: 'videoPlanStageOnePrompt',
         defaultKey: 'defaultVideoPlanStageOnePrompt',
@@ -170,18 +194,19 @@ const PROMPT_GROUPS: Array<{
         title: '视频策划 · 分镜调度提示词',
         description: '第二阶段：生成机位、站位、动作、表情、台词与运镜。',
       },
+    ],
+  },
+  {
+    key: 'content',
+    title: 'PPT 与内容',
+    description: 'PPT、公众号 AI 排版与数据分析 AI 洞察的系统提示词。',
+    items: [
       {
         key: 'pptGeneratePrompt',
         defaultKey: 'defaultPptGeneratePrompt',
         title: 'PPT 生成提示词',
         description: '控制幻灯片页型、要点提炼、数据引用和演讲备注。',
       },
-    ],
-  },
-  {
-    title: '内容与数据',
-    description: '公众号文章排版与数据分析助手的用户端系统提示词。',
-    items: [
       {
         key: 'wechatArticlePrompt',
         defaultKey: 'defaultWechatArticlePrompt',
@@ -207,6 +232,10 @@ const AdminAISettings: React.FC = () => {
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<Api.AI.TestConnectionResult | null>(null);
   const [tab, setTab] = useState<'model' | 'prompts'>('model');
+  const [promptCategory, setPromptCategory] = useState<PromptCategoryKey>('contract');
+  const activePromptCategory =
+    PROMPT_CATEGORIES.find((category) => category.key === promptCategory) ??
+    PROMPT_CATEGORIES[0];
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -482,35 +511,62 @@ const AdminAISettings: React.FC = () => {
                     请保留各能力要求的 JSON 输出结构，否则前端会因结构校验失败而提示重试。
                   </Text>
                 </div>
-                <Tag color="blue">共 {PROMPT_GROUPS.reduce((sum, group) => sum + group.items.length, 0)} 项</Tag>
+                <Tag color="blue">
+                  共 {PROMPT_CATEGORIES.reduce((sum, category) => sum + category.items.length, 0)} 项
+                </Tag>
               </div>
-              {PROMPT_GROUPS.map((group) => (
-                <section key={group.title} className="admin-ai-prompt-group">
-                  <header>
-                    <div>
-                      <Title heading={6} style={{ margin: 0 }}>
-                        {group.title}
-                      </Title>
-                      <Text type="tertiary" size="small">
-                        {group.description}
-                      </Text>
-                    </div>
-                  </header>
-                  <div className="admin-ai-prompt-list">
-                    {group.items.map((item) => (
-                      <PromptEditor
-                        key={item.key}
-                        title={item.title}
-                        description={item.description}
-                        value={settings[item.key]}
-                        defaultValue={settings[item.defaultKey]}
-                        onChange={(value) => update(item.key, value)}
-                        hint={item.hint}
-                      />
-                    ))}
+              <div
+                className="admin-ai-prompt-nav"
+                role="tablist"
+                aria-label="提示词分类"
+              >
+                {PROMPT_CATEGORIES.map((category) => {
+                  const active = category.key === activePromptCategory.key;
+                  return (
+                    <button
+                      key={category.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`admin-ai-prompt-tab${active ? ' is-active' : ''}`}
+                      onClick={() => setPromptCategory(category.key)}
+                    >
+                      <span>{category.title}</span>
+                      <small>{category.items.length}</small>
+                    </button>
+                  );
+                })}
+              </div>
+              <section
+                key={activePromptCategory.key}
+                className="admin-ai-prompt-group"
+                role="tabpanel"
+                aria-label={activePromptCategory.title}
+              >
+                <header>
+                  <div>
+                    <Title heading={5} style={{ margin: 0 }}>
+                      {activePromptCategory.title}
+                    </Title>
+                    <Text type="tertiary" size="small">
+                      {activePromptCategory.description}
+                    </Text>
                   </div>
-                </section>
-              ))}
+                </header>
+                <div className="admin-ai-prompt-list">
+                  {activePromptCategory.items.map((item) => (
+                    <PromptEditor
+                      key={item.key}
+                      title={item.title}
+                      description={item.description}
+                      value={settings[item.key]}
+                      defaultValue={settings[item.defaultKey]}
+                      onChange={(value) => update(item.key, value)}
+                      hint={item.hint}
+                    />
+                  ))}
+                </div>
+              </section>
             </div>
           )}
         </Card>

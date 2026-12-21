@@ -45,9 +45,9 @@ export const CDN_BASE = `${OBS_BUCKET_URL}/${OBS_ASSET_PREFIX}/`;
 
 /**
  * 服务器 Nginx 的站点根目录（index.html 的落地位置）。
- * 与 nginx.conf 中的 `root` 保持一致。
+ * 后台管理端由 /opt/fishdream/admin 提供静态入口。
  */
-export const SERVER_HTML_ROOT = '/usr/share/nginx/html';
+export const SERVER_HTML_ROOT = '/opt/fishdream/admin';
 
 /** 部署服务器（家庭宽带服务器；旧云服务器 1.94.246.32 已停用） */
 export const SERVER_HOST = '192.168.1.36';
